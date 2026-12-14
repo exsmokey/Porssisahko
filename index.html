@@ -201,7 +201,7 @@
       background: var(--bg-pill);
       padding: 4px;
       border-radius: var(--radius-md);
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       max-width: 440px;
     }
 
@@ -253,93 +253,14 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* === PÄÄNÄKYMÄ: 2 TIIVISTÄ NOSTOA === */
-    .summary-pair {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-
-    @media (max-width: 600px) {
-      .summary-pair {
-        grid-template-columns: 1fr;
-        gap: 10px;
-      }
-    }
-
-    .hero-stat {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 15px 18px;
-      box-shadow: var(--shadow-sm);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .stat-label {
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
-    .stat-value {
-      font-size: 1.9rem;
-      font-weight: 850;
-      letter-spacing: -0.03em;
-      line-height: 1.15;
-      margin: 3px 0;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .stat-unit {
-      font-size: 0.88rem;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
-
-    .stat-sub {
-      font-size: 0.82rem;
-      color: var(--text-secondary);
-    }
-
-    .badge {
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.76rem;
-      font-weight: 750;
-      white-space: nowrap;
-    }
-
-    .link-action {
-      background: none;
-      border: none;
-      color: var(--forecast);
-      font-size: 0.8rem;
-      font-weight: 700;
-      cursor: pointer;
-      padding: 4px 0;
-      text-align: right;
-    }
-
-    .c-cheap { color: var(--cheap); }
-    .c-normal { color: var(--normal); }
-    .c-expensive { color: var(--expensive); }
-    .c-forecast { color: var(--forecast); }
-
-    /* === PÄÄGRAAFI === */
+    /* === PÄÄGRAAFI (YLIMMÄNÄ) === */
     .chart-card {
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
       padding: 16px 16px 14px;
       box-shadow: var(--shadow-md);
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .inspector {
@@ -450,6 +371,85 @@
       height: 10px;
       border-radius: 3px;
     }
+
+    /* === PÄÄNÄKYMÄ: 2 TIIVISTÄ NOSTOA GRAAFIN ALLA === */
+    .summary-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 600px) {
+      .summary-pair {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+    }
+
+    .hero-stat {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 15px 18px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-value {
+      font-size: 1.9rem;
+      font-weight: 850;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      margin: 3px 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-unit {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .stat-sub {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 750;
+      white-space: nowrap;
+    }
+
+    .link-action {
+      background: none;
+      border: none;
+      color: var(--forecast);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 0;
+      text-align: right;
+    }
+
+    .c-cheap { color: var(--cheap); }
+    .c-normal { color: var(--normal); }
+    .c-expensive { color: var(--expensive); }
+    .c-forecast { color: var(--forecast); }
 
     /* === AVAUTUVAT PÄIVÄKORTIT === */
     .section-card {
@@ -710,31 +710,10 @@
     </nav>
 
     <!-- ========================================================= -->
-    <!-- VÄLILEHTI 1: SEURANTA & ENNUSTE (Rauhallinen päänäkymä)   -->
+    <!-- VÄLILEHTI 1: SEURANTA & ENNUSTE (Graafi ylimpänä)         -->
     <!-- ========================================================= -->
     <main id="overviewTab" class="tab-panel active">
-      <!-- Kaksi olennaisinta nostoa -->
-      <section class="summary-pair">
-        <div class="hero-stat">
-          <div>
-            <div class="stat-label">Hinta nyt (<span id="nowClock">--:--</span>)</div>
-            <div class="stat-value" id="nowPrice">-- <span class="stat-unit">snt/kWh</span></div>
-            <div class="stat-sub" id="nowNextSub">Seuraava jakso: --</div>
-          </div>
-          <span id="nowTierBadge" class="badge" style="background:var(--cheap-bg);color:var(--cheap);">--</span>
-        </div>
-
-        <div class="hero-stat">
-          <div>
-            <div class="stat-label">Seuraava halpa <span id="bestWindowLabelDur">3 h</span> jakso</div>
-            <div class="stat-value c-cheap" id="quickBestPrice">-- <span class="stat-unit">snt/kWh</span></div>
-            <div class="stat-sub" id="quickBestTime">Etsitään edullisinta aikaa...</div>
-          </div>
-          <button class="link-action" id="jumpToCalcBtn">Laskuri →</button>
-        </div>
-      </section>
-
-      <!-- Päägraafi (Hero) -->
+      <!-- 1. Päägraafi ylimpänä -->
       <section class="chart-card">
         <div class="inspector">
           <div class="insp-left">
@@ -768,7 +747,28 @@
         </div>
       </section>
 
-      <!-- Päiväkohtainen hintavaihtelu (avautuvat rivit) -->
+      <!-- 2. Kaksi olennaisinta nostoa -->
+      <section class="summary-pair">
+        <div class="hero-stat">
+          <div>
+            <div class="stat-label">Hinta nyt (<span id="nowClock">--:--</span>)</div>
+            <div class="stat-value" id="nowPrice">-- <span class="stat-unit">snt/kWh</span></div>
+            <div class="stat-sub" id="nowNextSub">Seuraava jakso: --</div>
+          </div>
+          <span id="nowTierBadge" class="badge" style="background:var(--cheap-bg);color:var(--cheap);">--</span>
+        </div>
+
+        <div class="hero-stat">
+          <div>
+            <div class="stat-label">Seuraava halpa <span id="bestWindowLabelDur">3 h</span> jakso</div>
+            <div class="stat-value c-cheap" id="quickBestPrice">-- <span class="stat-unit">snt/kWh</span></div>
+            <div class="stat-sub" id="quickBestTime">Etsitään edullisinta aikaa...</div>
+          </div>
+          <button class="link-action" id="jumpToCalcBtn">Laskuri →</button>
+        </div>
+      </section>
+
+      <!-- 3. Päiväkohtainen hintavaihtelu (avautuvat rivit) -->
       <section class="section-card">
         <div class="section-head">
           <h2>Päiväkohtainen yhteenveto</h2>
@@ -1323,7 +1323,7 @@
         }
       }
 
-      // Nosto 2: Seuraava halpa jakso (päänäkymässä)
+      // Nosto 2: Seuraava halpa jakso
       const durH = Number(settings.windowDuration);
       document.getElementById('bestWindowLabelDur').textContent = `${durH} h`;
       const slotsNeeded = Math.max(1, Math.round((durH * 60) / stepMinutes));
@@ -1360,7 +1360,7 @@
       return best;
     }
 
-    // === KAAVIOn PIIRTO ===
+    // === KAAVION PIIRTO ===
     function hexToRgba(hex, alpha) {
       if (!hex.startsWith('#')) return hex;
       const num = parseInt(hex.slice(1), 16);
