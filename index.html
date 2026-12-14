@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#f4f6f9" id="metaThemeColor" />
-  <title>Pörssisähkö &amp; +3 vrk ennuste</title>
+  <title>Pörssisähkö &amp; hintaennuste</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <style>
     /* === TEEMAT: Seuraa automaattisesti puhelimen vaaleaa/tummaa tilaa === */
@@ -319,10 +319,31 @@
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       margin-top: 12px;
       padding-top: 12px;
       border-top: 1px solid var(--border);
+    }
+
+    .range-controls-pair {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .range-group-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .range-group-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
     }
 
     .seg-control {
@@ -338,9 +359,9 @@
       background: transparent;
       border: none;
       color: var(--text-secondary);
-      padding: 5px 11px;
+      padding: 5px 10px;
       border-radius: 7px;
-      font-size: 0.8rem;
+      font-size: 0.79rem;
       font-weight: 700;
       cursor: pointer;
       transition: all 0.14s ease;
@@ -350,6 +371,10 @@
       background: var(--bg-card);
       color: var(--text-primary);
       box-shadow: var(--shadow-sm);
+    }
+
+    .seg-btn.forecast-seg.active {
+      color: var(--forecast);
     }
 
     .legend {
@@ -577,7 +602,7 @@
 
     .form-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
       gap: 12px;
       margin-bottom: 12px;
     }
@@ -627,6 +652,21 @@
       cursor: pointer;
     }
 
+    .contract-summary-bar {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      font-size: 0.81rem;
+      color: var(--text-secondary);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
     .win-list {
       display: flex;
       flex-direction: column;
@@ -670,12 +710,11 @@
     }
 
     .info-body {
-      padding: 0 16px 15px;
+      padding: 12px 16px 15px;
       font-size: 0.84rem;
       color: var(--text-secondary);
       line-height: 1.55;
       border-top: 1px solid var(--border);
-      padding-top: 12px;
     }
 
     .info-body p + p {
@@ -685,7 +724,7 @@
 </head>
 <body>
   <div class="app">
-    <!-- Yksinkertainen yläpalkki -->
+    <!-- Yläpalkki -->
     <header class="header">
       <div class="title-group">
         <h1>⚡ Pörssisähkö</h1>
@@ -705,7 +744,7 @@
       </button>
       <button class="tab-btn" role="tab" aria-selected="false" data-tab="detailsTab">
         Laskuri &amp; asetukset
-        <span id="costActiveDot" class="tab-dot" title="Siirto & marginaali päällä"></span>
+        <span id="costActiveDot" class="tab-dot" title="Oma sopimus & kiinteät kulut päällä"></span>
       </button>
     </nav>
 
@@ -732,17 +771,31 @@
         </div>
 
         <div class="chart-footer">
-          <div class="seg-control" id="historyRangeGroup" aria-label="Historiajakso">
-            <button class="seg-btn" data-hours="24">24 h</button>
-            <button class="seg-btn active" data-hours="48">48 h</button>
-            <button class="seg-btn" data-hours="120">5 vrk</button>
+          <div class="range-controls-pair">
+            <div class="range-group-wrap">
+              <span class="range-group-label">Fakta:</span>
+              <div class="seg-control" id="historyRangeGroup" aria-label="Vahvistettujen hintojen aikaväli">
+                <button class="seg-btn" data-hours="24">24 h</button>
+                <button class="seg-btn active" data-hours="48">48 h</button>
+                <button class="seg-btn" data-hours="120">5 vrk</button>
+              </div>
+            </div>
+
+            <div class="range-group-wrap">
+              <span class="range-group-label">Ennuste:</span>
+              <div class="seg-control" id="forecastRangeGroup" aria-label="Ennusteen aikaväli">
+                <button class="seg-btn forecast-seg" data-fhours="24">24 h</button>
+                <button class="seg-btn forecast-seg active" data-fhours="48">48 h</button>
+                <button class="seg-btn forecast-seg" data-fhours="120">5 vrk</button>
+              </div>
+            </div>
           </div>
 
           <div class="legend">
             <span class="legend-item"><span class="swatch" style="background:var(--cheap)"></span>Halpa</span>
             <span class="legend-item"><span class="swatch" style="background:var(--normal)"></span>Normaali</span>
             <span class="legend-item"><span class="swatch" style="background:var(--expensive)"></span>Kallis</span>
-            <span class="legend-item"><span class="swatch" style="background:var(--forecast)"></span>+3 vrk ennuste</span>
+            <span class="legend-item"><span class="swatch" style="background:var(--forecast)"></span>Ennuste</span>
           </div>
         </div>
       </section>
@@ -807,7 +860,7 @@
           <div class="win-list" id="bestWindowsList"></div>
         </div>
 
-        <!-- 2. Oma sähkösopimus ja siirto -->
+        <!-- 2. Oma sähkösopimus, siirto ja kk-hinta -->
         <div class="section-card" style="margin-bottom:0;">
           <div class="section-head">
             <h2>Oma sopimus &amp; siirtohinta</h2>
@@ -816,7 +869,7 @@
           <label class="switch-row" style="margin-bottom:12px;">
             <div>
               <strong style="display:block;font-size:0.9rem;">Näytä kokonaishinta kaikkialla</strong>
-              <span style="font-size:0.78rem;color:var(--text-secondary);">Lisää marginaalin ja siirron graafiin ja lukuihin</span>
+              <span style="font-size:0.78rem;color:var(--text-secondary);">Lisää marginaalin, siirron ja kk-hinnan osuuden graafiin ja lukuihin</span>
             </div>
             <input type="checkbox" id="includeTransferCheck" />
           </label>
@@ -830,6 +883,18 @@
               <label for="transferInput">Siirto + sähkövero (snt/kWh)</label>
               <input type="number" id="transferInput" step="0.1" min="0" max="30" value="6.80" />
             </div>
+            <div class="field">
+              <label for="monthlyFeeInput">Kk-hinta / perusmaksu (€/kk)</label>
+              <input type="number" id="monthlyFeeInput" step="0.1" min="0" max="100" value="4.50" />
+            </div>
+            <div class="field">
+              <label for="monthlyKwhInput">Arvioitu kulutus (kWh/kk)</label>
+              <input type="number" id="monthlyKwhInput" step="50" min="0" max="10000" value="500" />
+            </div>
+          </div>
+
+          <div class="contract-summary-bar" id="contractSummaryBar">
+            <span>Lasketaan sopimuskuluja...</span>
           </div>
         </div>
 
@@ -849,9 +914,9 @@
             <div class="field">
               <label for="forecastHoursSelect">Ennusteen pituus</label>
               <select id="forecastHoursSelect">
-                <option value="48">+48 h (2 vrk)</option>
-                <option value="72" selected>+72 h (3 vrk)</option>
-                <option value="96">+96 h (4 vrk)</option>
+                <option value="24">24 h (1 vrk)</option>
+                <option value="48" selected>48 h (2 vrk)</option>
+                <option value="120">5 vrk (120 h)</option>
               </select>
             </div>
             <div class="field">
@@ -869,7 +934,7 @@
         <!-- 4. Avautuvat tietokortit (Nippelitieto) -->
         <details class="info-card">
           <summary>
-            <span>Miten +3 vrk hintaennuste lasketaan?</span>
+            <span>Miten hintaennuste lasketaan?</span>
             <span class="chevron">▼</span>
           </summary>
           <div class="info-body">
@@ -894,17 +959,19 @@
 
   <script>
     // === ASETUKSET & TILA ===
-    const STORAGE_KEY = 'fi_spot_clean_ui_v3';
+    const STORAGE_KEY = 'fi_spot_clean_ui_v4';
     const defaultSettings = {
       theme: 'auto',
       resolution: 60,
-      forecastHours: 72,
+      historyHours: 48,
+      forecastHours: 48,
       scenario: 'auto',
       margin: 0.45,
       transfer: 6.80,
+      monthlyFee: 4.50,
+      monthlyKwh: 500,
       kwh: 20,
       includeTransfer: false,
-      historyHours: 48,
       windowDuration: 3
     };
 
@@ -992,9 +1059,21 @@
       return Math.floor(ts / (60 * 60 * 1000)) * (60 * 60 * 1000);
     }
 
+    // Kuukausimaksun vaikutus snt/kWh = (€/kk * 100) / (kWh/kk)
+    function getMonthlyFeePerKwh() {
+      const feeEur = Number(settings.monthlyFee) || 0;
+      const kwhMonth = Number(settings.monthlyKwh) || 0;
+      if (feeEur <= 0 || kwhMonth <= 0) return 0;
+      return (feeEur * 100) / kwhMonth;
+    }
+
+    function getTotalFixedAdder() {
+      return (Number(settings.margin) || 0) + (Number(settings.transfer) || 0) + getMonthlyFeePerKwh();
+    }
+
     function applyUserCosts(spotWithVat) {
       if (!settings.includeTransfer) return spotWithVat;
-      return spotWithVat + (Number(settings.margin) || 0) + (Number(settings.transfer) || 0);
+      return spotWithVat + getTotalFixedAdder();
     }
 
     function parseHelsinkiLocalIso(localIso) {
@@ -1083,7 +1162,8 @@
 
     async function fetchWeatherForecast() {
       try {
-        const url = 'https://api.open-meteo.com/v1/forecast?latitude=61.60&longitude=24.20&hourly=temperature_2m,wind_speed_10m&past_days=7&forecast_days=6&timezone=Europe%2FHelsinki';
+        // forecast_days=7 kattaa vahvistetut tunnit + koko 5 vrk ennustehorisontin
+        const url = 'https://api.open-meteo.com/v1/forecast?latitude=61.60&longitude=24.20&hourly=temperature_2m,wind_speed_10m&past_days=7&forecast_days=7&timezone=Europe%2FHelsinki';
         const res = await fetch(url);
         if (!res.ok) throw new Error('Sää-API virhe');
         const data = await res.json();
@@ -1293,6 +1373,31 @@
       }
 
       document.getElementById('costActiveDot').classList.toggle('visible', settings.includeTransfer);
+
+      // Synkronoidaan molemmat ennustepituuden valitsimet
+      document.querySelectorAll('#forecastRangeGroup .seg-btn').forEach(b => {
+        b.classList.toggle('active', Number(b.dataset.fhours) === Number(settings.forecastHours));
+      });
+      const fSel = document.getElementById('forecastHoursSelect');
+      if (fSel) fSel.value = String(settings.forecastHours);
+
+      // Päivitetään sopimuskulujen yhteenvetopalkki Laskuri-välilehdellä
+      const monthlyPerKwh = getMonthlyFeePerKwh();
+      const totalAdder = getTotalFixedAdder();
+      const feeEur = Number(settings.monthlyFee) || 0;
+      const kwhMonth = Number(settings.monthlyKwh) || 0;
+      const contractBar = document.getElementById('contractSummaryBar');
+      if (contractBar) {
+        const monthlyText = feeEur > 0
+          ? (kwhMonth > 0
+              ? `Kk-hinta ${fmtNum(feeEur)} €/kk = +${fmtNum(monthlyPerKwh)} snt/kWh (${kwhMonth} kWh/kk)`
+              : `Kk-hinta ${fmtNum(feeEur)} €/kk (syötä kWh/kk laskeaksesi snt/kWh)`)
+          : 'Ei kk-maksua';
+        contractBar.innerHTML = `
+          <span>${monthlyText}</span>
+          <strong>Kiinteä lisä yhteensä: +${fmtNum(totalAdder)} snt/kWh</strong>
+        `;
+      }
 
       // Nosto 1: Hinta nyt
       document.getElementById('nowClock').textContent = formatFiTime(now);
@@ -1538,7 +1643,7 @@
                 color: cTick,
                 maxRotation: 0,
                 autoSkip: true,
-                maxTicksLimit: window.innerWidth < 600 ? 7 : 15,
+                maxTicksLimit: window.innerWidth < 600 ? 6 : 13,
                 font: { size: 11, weight: '600' }
               }
             },
@@ -1556,7 +1661,7 @@
       });
     }
 
-    // === AVAUTUVAT PÄIVÄKORTIT (Päänäkymän alaosassa) ===
+    // === AVAUTUVAT PÄIVÄKORTIT ===
     function renderDailyAccordion(fullSeries) {
       const now = Date.now();
       const yesterdayStr = getHelsinkiParts(now - 24 * 3600 * 1000).datePart;
@@ -1651,11 +1756,12 @@
       const futureFacts = fullSeries.filter(x => !x.isForecast && x.ts >= now - stepMs);
       const allFuture = fullSeries.filter(x => x.ts >= now - stepMs);
       const forecastOnly = fullSeries.filter(x => x.isForecast);
+      const fLabel = Number(settings.forecastHours) === 120 ? '5 vrk' : `+${settings.forecastHours} h`;
 
       const cards = [
         { title: 'Paras vahvistettu jakso', data: findCheapestWindow(futureFacts, slotsNeeded, stepMs), tag: 'Fakta', bg: 'var(--cheap-bg)', col: 'var(--cheap)' },
-        { title: `Paras koko +${settings.forecastHours} h jaksolla`, data: findCheapestWindow(allFuture, slotsNeeded, stepMs), tag: 'Koko jakso', bg: 'var(--forecast-bg)', col: 'var(--forecast)' },
-        { title: 'Paras jatkoennusteessa', data: findCheapestWindow(forecastOnly, slotsNeeded, stepMs), tag: 'Ennuste', bg: 'var(--forecast-bg)', col: 'var(--forecast)' }
+        { title: `Paras koko (${fLabel}) jaksolla`, data: findCheapestWindow(allFuture, slotsNeeded, stepMs), tag: 'Koko jakso', bg: 'var(--forecast-bg)', col: 'var(--forecast)' },
+        { title: `Paras ennustejaksolla (${fLabel})`, data: findCheapestWindow(forecastOnly, slotsNeeded, stepMs), tag: 'Ennuste', bg: 'var(--forecast-bg)', col: 'var(--forecast)' }
       ];
 
       const list = document.getElementById('bestWindowsList');
@@ -1732,7 +1838,7 @@
       // Päivitä
       document.getElementById('refreshBtn').addEventListener('click', initApp);
 
-      // Historiajakso graafin alla
+      // Historiajakso (Fakta) graafin alla
       const histBtns = document.querySelectorAll('#historyRangeGroup .seg-btn');
       histBtns.forEach(btn => {
         btn.classList.toggle('active', Number(btn.dataset.hours) === Number(settings.historyHours));
@@ -1740,6 +1846,18 @@
           settings.historyHours = Number(btn.dataset.hours);
           histBtns.forEach(b => b.classList.remove('active'));
           btn.classList.add('active');
+          activeHoverIndex = null;
+          saveSettings();
+          updateDashboard();
+        });
+      });
+
+      // Ennustejakso graafin alla
+      const forecastBtns = document.querySelectorAll('#forecastRangeGroup .seg-btn');
+      forecastBtns.forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.fhours) === Number(settings.forecastHours));
+        btn.addEventListener('click', () => {
+          settings.forecastHours = Number(btn.dataset.fhours);
           activeHoverIndex = null;
           saveSettings();
           updateDashboard();
@@ -1772,6 +1890,8 @@
       bindInput('kwhInput', 'kwh', true);
       bindInput('marginInput', 'margin', true);
       bindInput('transferInput', 'transfer', true);
+      bindInput('monthlyFeeInput', 'monthlyFee', true);
+      bindInput('monthlyKwhInput', 'monthlyKwh', true);
       bindSelect('resolutionSelect', 'resolution', true);
       bindSelect('forecastHoursSelect', 'forecastHours', true);
       bindSelect('scenarioSelect', 'scenario', false);
