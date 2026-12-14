@@ -329,7 +329,7 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 12px;
+      gap: 10px 14px;
     }
 
     .range-group-wrap {
@@ -476,7 +476,7 @@
     .c-expensive { color: var(--expensive); }
     .c-forecast { color: var(--forecast); }
 
-    /* === AVAUTUVAT PÄIVÄKORTIT === */
+    /* === VÄLILEHTI 2: LASKURI & ASETUKSET === */
     .section-card {
       background: var(--bg-card);
       border: 1px solid var(--border);
@@ -498,50 +498,6 @@
       font-weight: 750;
     }
 
-    .day-accordion {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    details.day-item {
-      background: var(--bg-subtle);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      overflow: hidden;
-      transition: border-color 0.15s ease;
-    }
-
-    details.day-item[open] {
-      border-color: var(--border-strong);
-    }
-
-    details.day-item summary {
-      list-style: none;
-      cursor: pointer;
-      padding: 11px 13px;
-      display: grid;
-      grid-template-columns: 90px 72px 1fr 82px 16px;
-      align-items: center;
-      gap: 10px;
-      font-size: 0.85rem;
-      font-variant-numeric: tabular-nums;
-      user-select: none;
-    }
-
-    details.day-item summary::-webkit-details-marker {
-      display: none;
-    }
-
-    @media (max-width: 520px) {
-      details.day-item summary {
-        grid-template-columns: 78px 64px 1fr 70px 14px;
-        gap: 6px;
-        padding: 10px;
-        font-size: 0.8rem;
-      }
-    }
-
     .chevron {
       font-size: 0.72rem;
       color: var(--text-muted);
@@ -553,47 +509,6 @@
       transform: rotate(180deg);
     }
 
-    .bar-track {
-      height: 7px;
-      background: var(--bg-pill);
-      border-radius: 999px;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .bar-fill {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      border-radius: 999px;
-    }
-
-    .bar-sub {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.7rem;
-      color: var(--text-muted);
-      margin-top: 3px;
-    }
-
-    .day-details-body {
-      padding: 10px 14px 13px;
-      border-top: 1px solid var(--border);
-      background: var(--bg-card);
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-      gap: 10px;
-      font-size: 0.82rem;
-    }
-
-    .detail-kv span {
-      display: block;
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      font-weight: 600;
-    }
-
-    /* === VÄLILEHTI 2: LASKURI & ASETUKSET === */
     .settings-stack {
       display: flex;
       flex-direction: column;
@@ -798,6 +713,14 @@
         <div class="chart-footer">
           <div class="range-controls-pair">
             <div class="range-group-wrap">
+              <span class="range-group-label">Jakso:</span>
+              <div class="seg-control" id="resolutionRangeGroup" aria-label="Hintojen aikaresoluutio">
+                <button class="seg-btn" data-res="15">15 min</button>
+                <button class="seg-btn active" data-res="60">1 h</button>
+              </div>
+            </div>
+
+            <div class="range-group-wrap">
               <span class="range-group-label">Fakta:</span>
               <div class="seg-control" id="historyRangeGroup" aria-label="Vahvistettujen hintojen aikaväli">
                 <button class="seg-btn" data-hours="24">24 h</button>
@@ -844,15 +767,6 @@
           </div>
           <button class="link-action" id="jumpToCalcBtn">Laskuri →</button>
         </div>
-      </section>
-
-      <!-- 3. Päiväkohtainen hintavaihtelu (avautuvat rivit) -->
-      <section class="section-card">
-        <div class="section-head">
-          <h2>Päiväkohtainen yhteenveto</h2>
-          <span style="font-size:0.76rem;color:var(--text-muted);">Napauta päivää lisätietoihin</span>
-        </div>
-        <div class="day-accordion" id="dailyAccordion"></div>
       </section>
     </main>
 
@@ -993,7 +907,7 @@
     const HISTORY_LEARNING_DAYS = 28;
 
     // === ASETUKSET & TILA ===
-    const STORAGE_KEY = 'fi_spot_clean_ui_v6';
+    const STORAGE_KEY = 'fi_spot_clean_ui_v7';
     const defaultSettings = {
       theme: 'auto',
       resolution: 60,
@@ -1013,7 +927,7 @@
     let settings = { ...defaultSettings, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') };
     let rawQuarterlyFacts = [];
     let weatherHourlyMap = new Map();
-    let fingridWindMap = new Map(); // ts (hour) -> normalized capacity factor (0..1)
+    let fingridWindMap = new Map();
     let weatherLoaded = false;
     let fingridLoaded = false;
     let usingDemoFallback = false;
@@ -1210,7 +1124,6 @@
     }
 
     // === FYYSISET SÄÄINDEKSIT ===
-    // Kuutiollinen tuuliturbiinin tehokäyrä (v^3)
     function windSpeedToCapacityFactor(vMs) {
       if (typeof vMs !== 'number' || Number.isNaN(vMs) || vMs < 3.0) return 0;
       if (vMs <= 12.5) {
@@ -1221,7 +1134,6 @@
       return 1.0 - 0.85 * ((vMs - 24.0) / 6.0);
     }
 
-    // Lämmitystarveindeksi (jyrkempi pakkasella < 0 °C)
     function tempToHeatingIndex(tempC) {
       if (typeof tempC !== 'number' || Number.isNaN(tempC)) return 15;
       const baseHeating = Math.max(0, 15.0 - tempC);
@@ -1300,10 +1212,6 @@
 
     async function fetchWeatherForecast() {
       try {
-        // 3 avainpistettä:
-        // 0: Kalajoki/Pohjanmaa (64.26, 23.95) - Suomen tuulivoimakeskittymä
-        // 1: Etelä-Suomi (60.45, 22.27) - Lämmitystarve & aurinkosäteily
-        // 2: Pohjois-Ruotsi SE1 Luulaja (65.58, 22.15) - Tuontisähkön tuulivoima
         const url = `https://api.open-meteo.com/v1/forecast?latitude=64.26,60.45,65.58&longitude=23.95,22.27,22.15&hourly=temperature_2m,wind_speed_10m,shortwave_radiation&past_days=${HISTORY_LEARNING_DAYS}&forecast_days=7&timezone=Europe%2FHelsinki`;
         const res = await fetch(url);
         if (!res.ok) throw new Error('Sää-API virhe');
@@ -1328,13 +1236,11 @@
 
             const solarWm2 = south?.shortwave_radiation?.[i] ?? 0;
 
-            // Painotettu tuulivoiman kapasiteettikerroin (0..1)
             const cfCoast = windSpeedToCapacityFactor(wCoast);
             const cfSe1 = windSpeedToCapacityFactor(wSe1);
             const cfSouth = windSpeedToCapacityFactor(wSouth);
             const windIndex = 0.60 * cfCoast + 0.25 * cfSe1 + 0.15 * cfSouth;
 
-            // Painotettu kulutusalueen lämpötila ja lämmitystarve
             const weightedTemp = 0.70 * tSouth + 0.30 * tCoast;
             const heatingIndex = tempToHeatingIndex(weightedTemp);
             const solarIndex = Math.min(1.0, Math.max(0, solarWm2 / 800));
@@ -1365,7 +1271,6 @@
         const now = Date.now();
         const startIso = new Date(now - 24 * 3600 * 1000).toISOString();
         const endIso = new Date(now + 72 * 3600 * 1000).toISOString();
-        // Dataset 245: Tuulivoimatuotannon ennuste (päivittyy 15 min välein)
         const url = `https://data.fingrid.fi/api/datasets/245/data?startTime=${encodeURIComponent(startIso)}&endTime=${encodeURIComponent(endIso)}&pageSize=1000`;
         const res = await fetch(url, {
           headers: { 'x-api-key': apiKey }
@@ -1375,7 +1280,6 @@
         const rows = Array.isArray(json.data) ? json.data : [];
         if (rows.length === 0) return;
 
-        // Normalisoidaan maksimikapasiteettiin (arvio ~8800 MW tai datan huippu)
         const maxVal = Math.max(8800, ...rows.map(r => Number(r.value) || 0));
         const hourBuckets = new Map();
         for (const r of rows) {
@@ -1401,7 +1305,6 @@
       if (!w) return null;
       let windIndex = w.windIndex;
       if (fingridLoaded && fingridWindMap.has(hourTs)) {
-        // Yhdistetään Fingridin virallinen tuulivoimaennuste (70 %) ja Open-Meteo (30 %)
         windIndex = 0.70 * fingridWindMap.get(hourTs) + 0.30 * w.windIndex;
       }
       return {
@@ -1439,7 +1342,6 @@
       const stepMinutes = Number(settings.resolution);
       const stepMs = stepMinutes * 60 * 1000;
 
-      // 1. Koostetaan toteutunut aikasarja valitulle resoluutiolle (15 min tai 60 min)
       const bucketMap = new Map();
       for (const row of rawQuarterlyFacts) {
         const bucketTs = Math.floor(row.ts / stepMs) * stepMs;
@@ -1457,7 +1359,6 @@
 
       if (fullFactSeries.length === 0) return [];
 
-      // 2. Muodostetaan 28 vrk tuntitason opetusaineisto log-hintamuunnoksella
       const hourlyMap = new Map();
       for (const row of rawQuarterlyFacts) {
         const hTs = floorToHour(row.ts);
@@ -1465,7 +1366,7 @@
         hourlyMap.get(hTs).push(row.spotVat);
       }
 
-      const LOG_SHIFT = 2.0; // Mahdollistaa myös negatiivisten hintojen log-muunnoksen
+      const LOG_SHIFT = 2.0;
       const toLogPrice = p => Math.log(Math.max(0.4, p + LOG_SHIFT));
       const fromLogPrice = y => Math.exp(y) - LOG_SHIFT;
 
@@ -1484,14 +1385,12 @@
 
       const lastHourTs = hourlyFacts[hourlyFacts.length - 1].ts;
 
-      // 3. Painotetut vuorokausiprofiilit (arkipäivä vs. viikonloppu + arkipyhät)
       const workBuckets = Array.from({ length: 24 }, () => []);
       const offBuckets = Array.from({ length: 24 }, () => []);
       const overallMeanY = hourlyFacts.reduce((a, b) => a + b.logY, 0) / hourlyFacts.length;
 
       for (const f of hourlyFacts) {
         const ageDays = Math.max(0, (lastHourTs - f.ts) / (24 * 3600 * 1000));
-        // Tuoreemmat viikot painottuvat enemmän (puoliintumisaika ~14 vrk)
         const recencyWeight = Math.exp(-ageDays / 18);
         const entry = { y: f.logY, w: recencyWeight };
         if (f.parts.isOffDay) offBuckets[f.parts.hour].push(entry);
@@ -1509,7 +1408,6 @@
       const workProfile = calcWeightedProfile(workBuckets, offBuckets);
       const offProfile = calcWeightedProfile(offBuckets, workBuckets);
 
-      // 4. Itseoppiva sääregressio (OLS) 28 vrk historiasta
       let meanWindIdx = 0.30, meanHeatIdx = 15.0, meanSolarIdx = 0.10;
       let windBeta = -0.65, heatBeta = 0.024, solarBeta = -0.15;
 
@@ -1538,7 +1436,6 @@
           }
         }
 
-        // Harjaregressio-vakautus (Ridge regularization)
         XTX[0][0] += 1.5;
         XTX[1][1] += 40.0;
         XTX[2][2] += 2.0;
@@ -1551,7 +1448,6 @@
         }
       }
 
-      // 5. Tuoreen markkinatason ankkurointi (sääkorjattu viimeisen 30 tunnin jäännöstaso)
       const recentHours = hourlyFacts.slice(-30);
       let weightedResidualSum = 0, weightTotal = 0;
       recentHours.forEach((item, idx) => {
@@ -1577,7 +1473,6 @@
         levelMultiplier: Math.exp(levelOffsetY)
       };
 
-      // 6. Ennustesarjan generointi valitulle horisontille
       const lastFact = fullFactSeries[fullFactSeries.length - 1];
       const forecastSteps = Math.round((Number(settings.forecastHours) * 60) / stepMinutes);
       const forecastSeries = [];
@@ -1588,7 +1483,6 @@
         const p = getHelsinkiParts(ts);
         const prof = p.isOffDay ? offProfile[p.hour] : workProfile[p.hour];
 
-        // Pitkän aikavälin palautuminen kohti vuorokausiprofiilia
         const decay = Math.exp(-hoursAhead / 64);
         let predY = prof.meanY + levelOffsetY * decay;
 
@@ -1607,13 +1501,11 @@
 
         let predictedSpot = fromLogPrice(predY);
 
-        // Pehmeä siirtymä viimeisestä vahvistetusta hinnasta ensimmäisen 2.5 h aikana
         if (hoursAhead <= 2.5) {
           const blend = hoursAhead / 2.5;
           predictedSpot = lastFact.spotVat * (1 - blend) + predictedSpot * blend;
         }
 
-        // Epäsymmetrinen luottamusväli log-avaruudessa
         const spreadY = prof.stdY * (0.42 + Math.sqrt(hoursAhead / 24) * 0.55);
         const lowSpot = Math.max(-1.0, fromLogPrice(predY - spreadY));
         const highSpot = Math.max(predictedSpot + 0.4, fromLogPrice(predY + spreadY));
@@ -1627,7 +1519,6 @@
         });
       }
 
-      // Palautetaan graafia varten viimeiset 5 vrk + koko ennuste (pidetään muisti ja piirto kevyenä)
       const displayCutoff = Date.now() - 125 * 3600 * 1000;
       const displayFacts = fullFactSeries.filter(x => x.ts >= displayCutoff);
       return [...displayFacts, ...forecastSeries];
@@ -1713,6 +1604,14 @@
 
       document.getElementById('costActiveDot').classList.toggle('visible', settings.includeTransfer);
 
+      // Synkronoidaan resoluutiopainikkeet & valikko
+      document.querySelectorAll('#resolutionRangeGroup .seg-btn').forEach(b => {
+        b.classList.toggle('active', Number(b.dataset.res) === Number(settings.resolution));
+      });
+      const rSel = document.getElementById('resolutionSelect');
+      if (rSel) rSel.value = String(settings.resolution);
+
+      // Synkronoidaan ennustepituuden valitsimet
       document.querySelectorAll('#forecastRangeGroup .seg-btn').forEach(b => {
         b.classList.toggle('active', Number(b.dataset.fhours) === Number(settings.forecastHours));
       });
@@ -1780,7 +1679,6 @@
       }
 
       renderChart(fullSeries, currentBucketTs);
-      renderDailyAccordion(fullSeries);
       renderBestWindowsTab(fullSeries, now, slotsNeeded, stepMs);
       renderTechStatus(fullSeries, stepMs);
     }
@@ -1998,99 +1896,6 @@
       });
     }
 
-    // === AVAUTUVAT PÄIVÄKORTIT ===
-    function renderDailyAccordion(fullSeries) {
-      const now = Date.now();
-      const yesterdayStr = getHelsinkiParts(now - 24 * 3600 * 1000).datePart;
-      const groups = new Map();
-
-      for (const item of fullSeries) {
-        const p = getHelsinkiParts(item.ts);
-        if (p.datePart < yesterdayStr) continue;
-        if (!groups.has(p.datePart)) groups.set(p.datePart, []);
-        groups.get(p.datePart).push(item);
-      }
-
-      const days = [];
-      let globalMin = Infinity, globalMax = -Infinity;
-
-      for (const [, items] of groups.entries()) {
-        if (items.length < 4) continue;
-        let minItem = items[0], maxItem = items[0], sum = 0;
-        let tempSum = 0, windIdxSum = 0, wCount = 0;
-
-        for (const it of items) {
-          const val = applyUserCosts(it.spotVat);
-          sum += val;
-          if (val < applyUserCosts(minItem.spotVat)) minItem = it;
-          if (val > applyUserCosts(maxItem.spotVat)) maxItem = it;
-          const w = getEffectiveWeatherFeatures(it.ts);
-          if (w && typeof w.temp === 'number') {
-            tempSum += w.temp;
-            windIdxSum += w.windIndex;
-            wCount++;
-          }
-        }
-
-        const min = applyUserCosts(minItem.spotVat);
-        const max = applyUserCosts(maxItem.spotVat);
-        const avg = sum / items.length;
-        const factCount = items.filter(x => !x.isForecast).length;
-        globalMin = Math.min(globalMin, min);
-        globalMax = Math.max(globalMax, max);
-
-        days.push({
-          ts: items[0].ts,
-          min, max, avg,
-          minTime: formatFiTime(minItem.ts),
-          maxTime: formatFiTime(maxItem.ts),
-          rawAvg: items.reduce((a, b) => a + b.spotVat, 0) / items.length,
-          mode: factCount === 0 ? 'Ennuste' : (factCount === items.length ? 'Fakta' : 'Osittain'),
-          weatherStr: wCount > 0
-            ? `${Math.round(tempSum / wCount)} °C, tuulivoima ${Math.round((windIdxSum / wCount) * 100)} %`
-            : 'Ei säätietoa'
-        });
-      }
-
-      const span = Math.max(1, globalMax - globalMin);
-      const container = document.getElementById('dailyAccordion');
-      container.innerHTML = '';
-
-      for (const d of days) {
-        const leftPct = ((d.min - globalMin) / span) * 100;
-        const widthPct = Math.max(6, ((d.max - d.min) / span) * 100);
-        const barColor = d.mode === 'Ennuste'
-          ? 'var(--forecast)'
-          : (d.rawAvg < CHEAP_LIMIT ? 'var(--cheap)' : (d.rawAvg <= NORMAL_LIMIT ? 'var(--normal)' : 'var(--expensive)'));
-        const badgeStyle = d.mode === 'Fakta'
-          ? 'background:var(--cheap-bg);color:var(--cheap);'
-          : 'background:var(--forecast-bg);color:var(--forecast);';
-
-        const details = document.createElement('details');
-        details.className = 'day-item';
-        details.innerHTML = `
-          <summary>
-            <strong>${formatFiShortDate(d.ts)}</strong>
-            <span><span class="badge" style="padding:2px 8px;font-size:0.7rem;${badgeStyle}">${d.mode}</span></span>
-            <div>
-              <div class="bar-track">
-                <div class="bar-fill" style="left:${leftPct.toFixed(1)}%;width:${widthPct.toFixed(1)}%;background:${barColor};"></div>
-              </div>
-              <div class="bar-sub"><span>${fmtNum(d.min, 1)}</span><span>${fmtNum(d.max, 1)} snt</span></div>
-            </div>
-            <strong style="text-align:right;" class="${d.mode === 'Ennuste' ? 'c-forecast' : getPriceClass(d.rawAvg)}">${fmtNum(d.avg)} snt</strong>
-            <span class="chevron">▼</span>
-          </summary>
-          <div class="day-details-body">
-            <div class="detail-kv"><span>Halvin hetki</span><strong>${fmtNum(d.min)} snt (klo ${d.minTime})</strong></div>
-            <div class="detail-kv"><span>Kallein huippu</span><strong>${fmtNum(d.max)} snt (klo ${d.maxTime})</strong></div>
-            <div class="detail-kv"><span>Sää &amp; tuulivoima</span><strong>${d.weatherStr}</strong></div>
-          </div>
-        `;
-        container.appendChild(details);
-      }
-    }
-
     // === VÄLILEHTI 2: LASKURI & NIPPELITIETO ===
     function renderBestWindowsTab(fullSeries, now, slotsNeeded, stepMs) {
       const kwhLoad = Number(settings.kwh) || 0;
@@ -2138,7 +1943,6 @@
       const lastFact = factsOnly[factsOnly.length - 1];
       const factEndText = lastFact ? formatFiDateTime(lastFact.ts + stepMs) : '—';
 
-      // Muunnetaan opitut log-regressiokertoimet havainnollisiksi prosenttivaikutuksiksi
       const windDropPct = Math.round((1 - Math.exp(modelDiagnostics.windBeta * 0.5)) * 100);
       const coldRisePct = Math.round((Math.exp(modelDiagnostics.heatBeta * 10) - 1) * 100);
       const levelPct = Math.round((modelDiagnostics.levelMultiplier - 1) * 100);
@@ -2193,6 +1997,18 @@
       });
 
       document.getElementById('refreshBtn').addEventListener('click', initApp);
+
+      // Resoluutiovalitsin (15 min / 1 h) graafin alla
+      const resBtns = document.querySelectorAll('#resolutionRangeGroup .seg-btn');
+      resBtns.forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.res) === Number(settings.resolution));
+        btn.addEventListener('click', () => {
+          settings.resolution = Number(btn.dataset.res);
+          activeHoverIndex = null;
+          saveSettings();
+          updateDashboard();
+        });
+      });
 
       const histBtns = document.querySelectorAll('#historyRangeGroup .seg-btn');
       histBtns.forEach(btn => {
