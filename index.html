@@ -4,7 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#f4f6f9" id="metaThemeColor" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Pörssisähkö" />
   <title>Pörssisähkö &amp; hintaennuste</title>
+  <link id="faviconLink" rel="icon" type="image/png" />
+  <link id="appleTouchIconLink" rel="apple-touch-icon" />
+  <link id="manifestLink" rel="manifest" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <style>
     /* === TEEMAT: Seuraa automaattisesti puhelimen vaaleaa/tummaa tilaa === */
@@ -126,32 +132,43 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      gap: 8px;
       margin-bottom: 14px;
     }
 
     .title-group {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .app-brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.25);
     }
 
     .title-group h1 {
-      font-size: 1.25rem;
+      font-size: 1.2rem;
       font-weight: 800;
       letter-spacing: -0.025em;
+      white-space: nowrap;
     }
 
     .live-pill {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 3px 9px;
+      padding: 3px 8px;
       border-radius: 999px;
-      font-size: 0.73rem;
+      font-size: 0.72rem;
       font-weight: 700;
       background: var(--cheap-bg);
       color: var(--cheap);
+      white-space: nowrap;
     }
 
     .live-pill.warn {
@@ -170,6 +187,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      flex-shrink: 0;
     }
 
     .ghost-btn {
@@ -187,11 +205,37 @@
       gap: 5px;
       box-shadow: var(--shadow-sm);
       transition: background 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
     }
 
     .ghost-btn:hover {
       background: var(--bg-subtle);
       border-color: var(--border-strong);
+    }
+
+    .install-btn {
+      background: var(--forecast-bg);
+      color: var(--forecast);
+      border-color: rgba(2, 132, 199, 0.28);
+    }
+
+    .install-btn:hover {
+      background: rgba(2, 132, 199, 0.18);
+      border-color: var(--forecast);
+    }
+
+    .install-btn.hidden {
+      display: none;
+    }
+
+    @media (max-width: 420px) {
+      .title-group h1 {
+        font-size: 1.08rem;
+      }
+      .ghost-btn {
+        padding: 6px 8px;
+        font-size: 0.76rem;
+      }
     }
 
     /* Välilehtipalkki */
@@ -660,6 +704,111 @@
       color: var(--text-primary);
       font-variant-numeric: tabular-nums;
     }
+
+    /* === ASENNUSOHJE-MODAALI === */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    @media (min-width: 540px) {
+      .modal-backdrop {
+        align-items: center;
+      }
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeIn 0.16s ease-out;
+    }
+
+    .modal-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      width: 100%;
+      max-width: 430px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .modal-head img {
+      width: 48px;
+      height: 48px;
+      border-radius: 13px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .modal-head h3 {
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
+    .modal-head p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .install-steps {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 12px 0 16px;
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+    }
+
+    .install-steps li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+
+    .step-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--forecast-bg);
+      color: var(--forecast);
+      font-size: 0.76rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .primary-btn {
+      width: 100%;
+      background: var(--forecast);
+      color: #ffffff;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 11px 16px;
+      font-size: 0.9rem;
+      font-weight: 750;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -667,12 +816,32 @@
     <!-- Yläpalkki -->
     <header class="header">
       <div class="title-group">
-        <h1>⚡ Pörssisähkö</h1>
+        <!-- Sovelluksen oma SVG-kuvake -->
+        <svg class="app-brand-icon" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="iconBg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#0f172a" />
+              <stop offset="100%" stop-color="#1e293b" />
+            </linearGradient>
+            <linearGradient id="boltGrad" x1="22" y1="10" x2="44" y2="54" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#fde047" />
+              <stop offset="55%" stop-color="#38bdf8" />
+              <stop offset="100%" stop-color="#10b981" />
+            </linearGradient>
+          </defs>
+          <rect width="64" height="64" rx="16" fill="url(#iconBg)" />
+          <rect x="11" y="38" width="6" height="14" rx="2.5" fill="#10b981" opacity="0.55" />
+          <rect x="20" y="31" width="6" height="21" rx="2.5" fill="#38bdf8" opacity="0.45" />
+          <rect x="47" y="26" width="6" height="26" rx="2.5" fill="#f59e0b" opacity="0.5" />
+          <path d="M35.5 11L19 34.5H31.5L28.5 53L45 29.5H32.5L35.5 11Z" fill="url(#boltGrad)" />
+        </svg>
+        <h1>Pörssisähkö</h1>
         <span id="liveBadge" class="live-pill"><span class="dot"></span>Haetaan...</span>
       </div>
 
       <div class="header-actions">
-        <button id="themeBtn" class="ghost-btn" title="Vaihda teema">🌓 Auto</button>
+        <button id="installBtn" class="ghost-btn install-btn" title="Asenna sovellus aloitusnäyttöön">📲 Asenna</button>
+        <button id="themeBtn" class="ghost-btn" title="Vaihda teema">🌓</button>
         <button id="refreshBtn" class="ghost-btn" title="Päivitä hinnat">↻</button>
       </div>
     </header>
@@ -721,8 +890,8 @@
             </div>
 
             <div class="range-group-wrap">
-              <span class="range-group-label">Fakta:</span>
-              <div class="seg-control" id="historyRangeGroup" aria-label="Vahvistettujen hintojen aikaväli">
+              <span class="range-group-label">Toteuma:</span>
+              <div class="seg-control" id="historyRangeGroup" aria-label="Toteutuneiden hintojen aikaväli">
                 <button class="seg-btn" data-hours="24">24 h</button>
                 <button class="seg-btn active" data-hours="48">48 h</button>
                 <button class="seg-btn" data-hours="120">5 vrk</button>
@@ -732,8 +901,8 @@
             <div class="range-group-wrap">
               <span class="range-group-label">Ennuste:</span>
               <div class="seg-control" id="forecastRangeGroup" aria-label="Ennusteen aikaväli">
-                <button class="seg-btn forecast-seg" data-fhours="24">24 h</button>
-                <button class="seg-btn forecast-seg active" data-fhours="48">48 h</button>
+                <button class="seg-btn forecast-seg active" data-fhours="24">24 h</button>
+                <button class="seg-btn forecast-seg" data-fhours="48">48 h</button>
                 <button class="seg-btn forecast-seg" data-fhours="120">5 vrk</button>
               </div>
             </div>
@@ -853,8 +1022,8 @@
             <div class="field">
               <label for="forecastHoursSelect">Ennusteen pituus</label>
               <select id="forecastHoursSelect">
-                <option value="24">24 h (1 vrk)</option>
-                <option value="48" selected>48 h (2 vrk)</option>
+                <option value="24" selected>24 h (1 vrk)</option>
+                <option value="48">48 h (2 vrk)</option>
                 <option value="120">5 vrk (120 h)</option>
               </select>
             </div>
@@ -900,19 +1069,181 @@
     </section>
   </div>
 
+  <!-- Aloitusnäyttöön asennuksen ohjemodaali (iOS & varatila) -->
+  <div id="installModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <img id="modalAppIcon" alt="Pörssisähkö-kuvake" />
+        <div>
+          <h3 id="installModalTitle">Lisää aloitusnäyttöön</h3>
+          <p id="installModalSub">Käytä Pörssisähköä kuten tavallista sovellusta</p>
+        </div>
+      </div>
+      <ol class="install-steps" id="installStepsList"></ol>
+      <button id="closeInstallModalBtn" class="primary-btn">Selvä</button>
+    </div>
+  </div>
+
   <script>
     // === HINTARAJAT (snt/kWh, sis. ALV) ===
     const CHEAP_LIMIT = 7.5;
     const NORMAL_LIMIT = 20.0;
     const HISTORY_LEARNING_DAYS = 28;
 
+    // === SOVELLUKSEN OMA KUVAKE & MANIFEST (PWA / iOS / Android) ===
+    function renderAppIconPng(size) {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const s = size / 64;
+
+      // Taustaneliö (iOS lisää pyöristyksen itse, Android käyttää maskable-muotoa)
+      const bgGrad = ctx.createLinearGradient(0, 0, size, size);
+      bgGrad.addColorStop(0, '#0f172a');
+      bgGrad.addColorStop(1, '#1e293b');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, size, size);
+
+      // Pehmeä hehku taustalle
+      const glow = ctx.createRadialGradient(size * 0.5, size * 0.45, size * 0.05, size * 0.5, size * 0.45, size * 0.48);
+      glow.addColorStop(0, 'rgba(56, 189, 248, 0.24)');
+      glow.addColorStop(1, 'rgba(15, 23, 42, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, size, size);
+
+      // Taustan hintapalkit
+      const drawBar = (x, y, w, h, color) => {
+        const r = Math.min(w / 2, 2.5 * s);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.roundRect(x * s, y * s, w * s, h * s, r);
+        ctx.fill();
+      };
+      drawBar(11, 38, 6, 14, 'rgba(16, 185, 129, 0.55)');
+      drawBar(20, 31, 6, 21, 'rgba(56, 189, 248, 0.45)');
+      drawBar(47, 26, 6, 26, 'rgba(245, 158, 11, 0.5)');
+
+      // Salama
+      const boltGrad = ctx.createLinearGradient(22 * s, 10 * s, 44 * s, 54 * s);
+      boltGrad.addColorStop(0, '#fde047');
+      boltGrad.addColorStop(0.55, '#38bdf8');
+      boltGrad.addColorStop(1, '#10b981');
+      ctx.fillStyle = boltGrad;
+      ctx.beginPath();
+      ctx.moveTo(35.5 * s, 11 * s);
+      ctx.lineTo(19 * s, 34.5 * s);
+      ctx.lineTo(31.5 * s, 34.5 * s);
+      ctx.lineTo(28.5 * s, 53 * s);
+      ctx.lineTo(45 * s, 29.5 * s);
+      ctx.lineTo(32.5 * s, 29.5 * s);
+      ctx.closePath();
+      ctx.fill();
+
+      return canvas.toDataURL('image/png');
+    }
+
+    function setupAppIconsAndManifest() {
+      try {
+        const icon180 = renderAppIconPng(180);
+        const icon192 = renderAppIconPng(192);
+        const icon512 = renderAppIconPng(512);
+
+        document.getElementById('faviconLink').href = icon192;
+        document.getElementById('appleTouchIconLink').href = icon180;
+        const modalImg = document.getElementById('modalAppIcon');
+        if (modalImg) modalImg.src = icon192;
+
+        const manifest = {
+          name: 'Pörssisähkö & hintaennuste',
+          short_name: 'Pörssisähkö',
+          description: 'Suomen pörssisähkön toteutuneet hinnat ja sääpohjainen hintaennuste.',
+          start_url: window.location.href,
+          display: 'standalone',
+          background_color: '#0b0f19',
+          theme_color: '#0b0f19',
+          icons: [
+            { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+          ]
+        };
+
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        document.getElementById('manifestLink').href = URL.createObjectURL(blob);
+      } catch (e) { /* jatketaan ilman manifestia */ }
+    }
+
+    // === ASENNUSPAINIKE & ALOITUSNÄYTTÖÖN LISÄÄMINEN ===
+    let deferredInstallPrompt = null;
+
+    function isAppInstalledStandalone() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const btn = document.getElementById('installBtn');
+      if (btn) btn.classList.remove('hidden');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      const btn = document.getElementById('installBtn');
+      if (btn) btn.classList.add('hidden');
+    });
+
+    function openInstallGuideModal() {
+      const ua = navigator.userAgent || '';
+      const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isAndroid = /Android/i.test(ua);
+      const stepsEl = document.getElementById('installStepsList');
+
+      if (isIOS) {
+        stepsEl.innerHTML = `
+          <li><span class="step-num">1</span><span>Napauta Safarin alareunan (tai yläreunan) <strong>Jaa</strong>-kuvaketta (neliö ja nuoli ylöspäin <strong>⍐</strong>).</span></li>
+          <li><span class="step-num">2</span><span>Selaa avautuvaa valikkoa alaspäin ja valitse <strong>Lisää Koti-valikkoon</strong>.</span></li>
+          <li><span class="step-num">3</span><span>Vahvista napauttamalla <strong>Lisää</strong>. Sovellus ja sen oma kuvake ilmestyvät aloitusnäyttöön.</span></li>
+        `;
+      } else if (isAndroid) {
+        stepsEl.innerHTML = `
+          <li><span class="step-num">1</span><span>Napauta selaimen oikean yläkulman valikkopainiketta (<strong>⋮</strong>).</span></li>
+          <li><span class="step-num">2</span><span>Valitse <strong>Asenna sovellus</strong> tai <strong>Lisää aloitusnäyttöön</strong>.</span></li>
+          <li><span class="step-num">3</span><span>Vahvista asennus, niin sovellus avautuu omasta kuvakkeestaan koko ruudulle.</span></li>
+        `;
+      } else {
+        stepsEl.innerHTML = `
+          <li><span class="step-num">1</span><span>Napsauta selaimen osoitepalkin oikeassa reunassa olevaa <strong>Asenna</strong>-kuvaketta tai avaa selaimen valikko.</span></li>
+          <li><span class="step-num">2</span><span>Valitse <strong>Asenna Pörssisähkö</strong> tai <strong>Lisää aloitusnäyttöön</strong>.</span></li>
+        `;
+      }
+
+      document.getElementById('installModal').classList.add('open');
+    }
+
+    async function handleInstallClick() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          deferredInstallPrompt = null;
+          document.getElementById('installBtn').classList.add('hidden');
+        }
+      } else {
+        openInstallGuideModal();
+      }
+    }
+
     // === ASETUKSET & TILA ===
-    const STORAGE_KEY = 'fi_spot_clean_ui_v7';
+    const STORAGE_KEY = 'fi_spot_clean_ui_v8';
+    const prevSaved = JSON.parse(localStorage.getItem('fi_spot_clean_ui_v7') || '{}');
+    const currentSaved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+
     const defaultSettings = {
       theme: 'auto',
       resolution: 60,
       historyHours: 48,
-      forecastHours: 48,
+      forecastHours: 24,
       scenario: 'auto',
       margin: 0.45,
       transfer: 6.80,
@@ -924,7 +1255,16 @@
       fingridApiKey: ''
     };
 
-    let settings = { ...defaultSettings, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') };
+    // Peritään käyttäjän sopimusasetukset edellisestä versiosta, mutta asetetaan uudet oletusaikavälit (48 h toteuma, 24 h ennuste)
+    let settings = {
+      ...defaultSettings,
+      ...(Object.keys(currentSaved).length > 0 ? currentSaved : {
+        ...prevSaved,
+        historyHours: 48,
+        forecastHours: 24
+      })
+    };
+
     let rawQuarterlyFacts = [];
     let weatherHourlyMap = new Map();
     let fingridWindMap = new Map();
@@ -962,14 +1302,19 @@
 
       const dark = isDarkActive();
       document.getElementById('metaThemeColor').setAttribute('content', dark ? '#0b0f19' : '#f4f6f9');
-      const labels = { auto: '🌓 Auto', light: '☀️ Vaalea', dark: '🌙 Tumma' };
-      document.getElementById('themeBtn').textContent = labels[settings.theme] || '🌓 Auto';
+      const compact = window.innerWidth < 460;
+      const labels = compact
+        ? { auto: '🌓', light: '☀️', dark: '🌙' }
+        : { auto: '🌓 Auto', light: '☀️ Vaalea', dark: '🌙 Tumma' };
+      document.getElementById('themeBtn').textContent = labels[settings.theme] || '🌓';
     }
 
     darkMedia.addEventListener('change', () => {
       applyTheme();
       if (rawQuarterlyFacts.length > 0) updateDashboard();
     });
+
+    window.addEventListener('resize', applyTheme);
 
     function getCssVar(name) {
       return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -1092,7 +1437,6 @@
       return Math.floor(ts / (60 * 60 * 1000)) * (60 * 60 * 1000);
     }
 
-    // Kuukausimaksun vaikutus snt/kWh = (€/kk * 100) / (kWh/kk)
     function getMonthlyFeePerKwh() {
       const feeEur = Number(settings.monthlyFee) || 0;
       const kwhMonth = Number(settings.monthlyKwh) || 0;
@@ -1544,7 +1888,7 @@
         tagEl.style.background = 'var(--forecast-bg)';
         tagEl.style.color = 'var(--forecast)';
       } else {
-        tagEl.textContent = 'FAKTA';
+        tagEl.textContent = 'TOTEUMA';
         tagEl.style.background = 'var(--bg-pill)';
         tagEl.style.color = 'var(--text-primary)';
       }
@@ -1905,7 +2249,7 @@
       const fLabel = Number(settings.forecastHours) === 120 ? '5 vrk' : `+${settings.forecastHours} h`;
 
       const cards = [
-        { title: 'Paras vahvistettu jakso', data: findCheapestWindow(futureFacts, slotsNeeded, stepMs), tag: 'Fakta', bg: 'var(--cheap-bg)', col: 'var(--cheap)' },
+        { title: 'Paras toteutunut jakso', data: findCheapestWindow(futureFacts, slotsNeeded, stepMs), tag: 'Toteuma', bg: 'var(--cheap-bg)', col: 'var(--cheap)' },
         { title: `Paras koko (${fLabel}) jaksolla`, data: findCheapestWindow(allFuture, slotsNeeded, stepMs), tag: 'Koko jakso', bg: 'var(--forecast-bg)', col: 'var(--forecast)' },
         { title: `Paras ennustejaksolla (${fLabel})`, data: findCheapestWindow(forecastOnly, slotsNeeded, stepMs), tag: 'Ennuste', bg: 'var(--forecast-bg)', col: 'var(--forecast)' }
       ];
@@ -1959,7 +2303,7 @@
           <div class="diag-item"><span>Opittu pakkasvaikutus</span><strong>+${coldRisePct} % (-10 °C muutos)</strong></div>
           <div class="diag-item"><span>Nykyinen hintataso</span><strong>${levelStr} vs. 28 vrk</strong></div>
         </div>
-        <p><strong>Vahvistettu hintadata päättyy:</strong> ${factEndText} (Nord Pool julkaisee seuraavan päivän hinnat päivittäin n. klo 14:00 Suomen aikaa).</p>
+        <p><strong>Toteutunut hintadata päättyy:</strong> ${factEndText} (Nord Pool julkaisee seuraavan päivän hinnat päivittäin n. klo 14:00 Suomen aikaa).</p>
         <p><strong>Hintarajapinnat:</strong> ${usingDemoFallback ? 'Offline-simulaatio' : 'Sähkötin.fi (28 vrk historia) & Porssisahko.net v2 (tuoreimmat varttihinnat)'}.</p>
         <p><strong>Monipistesää:</strong> ${weatherLoaded ? 'Open-Meteo aktiivinen (Pohjanmaan rannikko, Etelä-Suomi & Pohjois-Ruotsi SE1).' : 'Ei yhteyttä säärajapintaan.'}</p>
         <p><strong>Fingrid Open Data:</strong> ${fingridStatus}.</p>
@@ -1982,6 +2326,25 @@
     }
 
     function bindEvents() {
+      // Asennuspainike ja modaali
+      const installBtn = document.getElementById('installBtn');
+      if (isAppInstalledStandalone()) {
+        installBtn.classList.add('hidden');
+      }
+      installBtn.addEventListener('click', handleInstallClick);
+
+      const installModal = document.getElementById('installModal');
+      document.getElementById('closeInstallModalBtn').addEventListener('click', () => {
+        installModal.classList.remove('open');
+      });
+      installModal.addEventListener('click', (e) => {
+        if (e.target === installModal) installModal.classList.remove('open');
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') installModal.classList.remove('open');
+      });
+
+      // Välilehdet
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
       });
@@ -2104,6 +2467,7 @@
       updateDashboard();
     }
 
+    setupAppIconsAndManifest();
     applyTheme();
     bindEvents();
     initApp();
