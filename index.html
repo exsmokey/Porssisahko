@@ -2,607 +2,938 @@
 <html lang="fi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f8fafc" id="metaThemeColor" />
   <title>Pörssisähkö &amp; 3 vrk hintaennuste</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <style>
+    /* === TEEMAT: Vaalea oletuksena, automaattinen puhelimen tumma tila + manuaalinen pakotus === */
     :root {
-      --bg: #0b1120;
-      --surface: #111827;
-      --surface-2: #1e293b;
-      --border: #273549;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-soft: rgba(56, 189, 248, 0.14);
-      --green: #10b981;
-      --green-soft: rgba(16, 185, 129, 0.16);
-      --amber: #f59e0b;
-      --amber-soft: rgba(245, 158, 11, 0.16);
-      --red: #ef4444;
-      --red-soft: rgba(239, 68, 68, 0.16);
-      --purple: #a78bfa;
-      --radius: 14px;
+      --bg-canvas: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-pill: #e2e8f0;
+      --bg-pill-hover: #cbd5e1;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 4px 16px -2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+
+      /* Hintaluokat (korkea kontrasti vaalealla taustalla) */
+      --cheap: #059669;
+      --cheap-bg: rgba(5, 150, 105, 0.12);
+      --normal: #d97706;
+      --normal-bg: rgba(217, 119, 6, 0.12);
+      --expensive: #dc2626;
+      --expensive-bg: rgba(220, 38, 38, 0.12);
+      --forecast: #0284c7;
+      --forecast-bg: rgba(2, 132, 199, 0.11);
+      --forecast-band: rgba(2, 132, 199, 0.14);
+      --forecast-zone: rgba(2, 132, 199, 0.045);
+
+      --chart-grid: rgba(148, 163, 184, 0.25);
+      --chart-tick: #64748b;
+      --now-line: #0f172a;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg-canvas: #090e1a;
+        --bg-card: #111827;
+        --bg-subtle: #182234;
+        --bg-pill: #1e293b;
+        --bg-pill-hover: #293548;
+        --border: #1f2d42;
+        --border-strong: #334155;
+        --text-primary: #f8fafc;
+        --text-secondary: #cbd5e1;
+        --text-muted: #94a3b8;
+        --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+        --shadow-md: 0 8px 24px -4px rgba(0, 0, 0, 0.38);
+
+        --cheap: #10b981;
+        --cheap-bg: rgba(16, 185, 129, 0.15);
+        --normal: #f59e0b;
+        --normal-bg: rgba(245, 158, 11, 0.15);
+        --expensive: #f87171;
+        --expensive-bg: rgba(248, 113, 113, 0.16);
+        --forecast: #38bdf8;
+        --forecast-bg: rgba(56, 189, 248, 0.15);
+        --forecast-band: rgba(56, 189, 248, 0.16);
+        --forecast-zone: rgba(56, 189, 248, 0.055);
+
+        --chart-grid: rgba(51, 65, 85, 0.42);
+        --chart-tick: #94a3b8;
+        --now-line: #f8fafc;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg-canvas: #090e1a;
+      --bg-card: #111827;
+      --bg-subtle: #182234;
+      --bg-pill: #1e293b;
+      --bg-pill-hover: #293548;
+      --border: #1f2d42;
+      --border-strong: #334155;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 8px 24px -4px rgba(0, 0, 0, 0.38);
+
+      --cheap: #10b981;
+      --cheap-bg: rgba(16, 185, 129, 0.15);
+      --normal: #f59e0b;
+      --normal-bg: rgba(245, 158, 11, 0.15);
+      --expensive: #f87171;
+      --expensive-bg: rgba(248, 113, 113, 0.16);
+      --forecast: #38bdf8;
+      --forecast-bg: rgba(56, 189, 248, 0.15);
+      --forecast-band: rgba(56, 189, 248, 0.16);
+      --forecast-zone: rgba(56, 189, 248, 0.055);
+
+      --chart-grid: rgba(51, 65, 85, 0.42);
+      --chart-tick: #94a3b8;
+      --now-line: #f8fafc;
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+      -webkit-tap-highlight-color: transparent;
     }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-      padding: 20px 16px 48px;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      line-height: 1.45;
+      padding: max(14px, env(safe-area-inset-top)) 14px max(44px, env(safe-area-inset-bottom));
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
-    .container {
-      max-width: 1260px;
+    .app-shell {
+      max-width: 1320px;
       margin: 0 auto;
     }
 
-    header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 16px;
-      margin-bottom: 20px;
-    }
-
-    h1 {
-      font-size: 1.55rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .subtitle {
-      color: var(--muted);
-      font-size: 0.9rem;
-      margin-top: 4px;
-    }
-
-    .status-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--text);
-    }
-
-    .badge.live {
-      border-color: rgba(16, 185, 129, 0.4);
-      color: #6ee7b7;
-      background: rgba(16, 185, 129, 0.1);
-    }
-
-    .badge.warn {
-      border-color: rgba(245, 158, 11, 0.45);
-      color: #fcd34d;
-      background: rgba(245, 158, 11, 0.1);
-    }
-
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: currentColor;
-    }
-
-    button {
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 14px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    button:hover {
-      border-color: var(--accent);
-      background: #243247;
-    }
-
-    button.active {
-      background: var(--accent);
-      color: #082f49;
-      border-color: var(--accent);
-    }
-
-    /* Controls panel */
-    .controls-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px 18px;
-      margin-bottom: 20px;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 14px;
-      align-items: end;
-    }
-
-    .control-group {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .control-group label {
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
-    .control-group input[type="number"],
-    .control-group select {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 9px;
-      padding: 8px 10px;
-      font-size: 0.9rem;
-      width: 100%;
-    }
-
-    .control-group input:focus,
-    .control-group select:focus {
-      outline: none;
-      border-color: var(--accent);
-    }
-
-    .checkbox-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-height: 38px;
-      font-size: 0.88rem;
-      cursor: pointer;
-    }
-
-    .checkbox-row input {
-      width: 17px;
-      height: 17px;
-      accent-color: var(--accent);
-      cursor: pointer;
-    }
-
-    /* KPI grid */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
-      gap: 14px;
-      margin-bottom: 20px;
-    }
-
-    .kpi-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px 18px;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .kpi-title {
-      font-size: 0.8rem;
-      color: var(--muted);
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
-    .kpi-value {
-      font-size: 1.85rem;
-      font-weight: 800;
-      margin: 6px 0 4px;
-      letter-spacing: -0.02em;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .kpi-unit {
-      font-size: 0.9rem;
-      font-weight: 500;
-      color: var(--muted);
-    }
-
-    .kpi-sub {
-      font-size: 0.82rem;
-      color: var(--muted);
-    }
-
-    .price-cheap { color: var(--green); }
-    .price-normal { color: var(--amber); }
-    .price-expensive { color: var(--red); }
-    .price-forecast { color: var(--accent); }
-
-    /* Chart Section */
-    .chart-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px;
-      margin-bottom: 20px;
-    }
-
-    .chart-header {
+    /* === YLÄPALKKI === */
+    .topbar {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       margin-bottom: 14px;
     }
 
-    .chart-title-wrap h2 {
-      font-size: 1.1rem;
-      font-weight: 700;
-    }
-
-    .legend-pills {
+    .brand {
       display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      font-size: 0.8rem;
-      color: var(--muted);
-      margin-top: 4px;
+      align-items: center;
+      gap: 10px;
     }
 
-    .legend-item {
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--forecast-bg);
+      color: var(--forecast);
+      display: grid;
+      place-items: center;
+      font-size: 1.15rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 1.18rem;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .brand-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--cheap);
+      margin-right: 4px;
+    }
+
+    .status-dot.warn {
+      background: var(--normal);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .icon-btn {
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: all 0.15s ease;
+      min-height: 36px;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-subtle);
+    }
+
+    .icon-btn.active {
+      background: var(--forecast-bg);
+      border-color: var(--forecast);
+      color: var(--forecast);
+    }
+
+    /* === ASETUSPANEELI (AVATTAVA) === */
+    .settings-drawer {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-md);
+      display: none;
+      animation: slideDown 0.18s ease-out;
+    }
+
+    .settings-drawer.open {
+      display: block;
+    }
+
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .field input,
+    .field select {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      min-height: 38px;
+      width: 100%;
+    }
+
+    .field input:focus,
+    .field select:focus {
+      outline: 2px solid var(--forecast);
+      outline-offset: -1px;
+    }
+
+    .toggle-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 0 12px;
+      min-height: 38px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-pill input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--forecast);
+    }
+
+    /* === KPI-RIVI === */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 920px) {
+      .kpi-strip {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 460px) {
+      .kpi-strip {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+    }
+
+    .kpi {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .kpi-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-muted);
+    }
+
+    .pill-tag {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    .kpi-main {
+      font-size: 1.65rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin: 4px 0 2px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+    }
+
+    @media (max-width: 460px) {
+      .kpi-main {
+        font-size: 1.38rem;
+      }
+    }
+
+    .kpi-unit {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .kpi-foot {
+      font-size: 0.77rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .c-cheap { color: var(--cheap); }
+    .c-normal { color: var(--normal); }
+    .c-expensive { color: var(--expensive); }
+    .c-forecast { color: var(--forecast); }
+
+    /* === PÄÄGRAAFI (HERO) === */
+    .hero-chart-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 16px 14px;
+      box-shadow: var(--shadow-md);
+      margin-bottom: 16px;
+    }
+
+    /* Kosketusystävällinen tarkastelupalkki graafin yläreunassa */
+    .inspector-bar {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .inspector-time-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .inspector-time {
+      font-weight: 750;
+      font-size: 0.95rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .inspector-metrics {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .inspector-price {
+      font-size: 1.35rem;
+      font-weight: 850;
+      letter-spacing: -0.02em;
+    }
+
+    .inspector-detail {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    /* Graafin kontrollipalkki */
+    .chart-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .segmented-group {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+      overflow-x: auto;
+      max-width: 100%;
+    }
+
+    .seg-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 0.79rem;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+
+    .seg-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .seg-btn.active {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .scenario-select {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chart-stage {
+      position: relative;
+      height: clamp(340px, 50vh, 520px);
+      width: 100%;
+      touch-action: pan-y;
+    }
+
+    .chart-legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.77rem;
+      color: var(--text-muted);
+    }
+
+    .legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .legend-dot-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
     }
 
     .swatch {
-      width: 12px;
-      height: 12px;
+      width: 10px;
+      height: 10px;
       border-radius: 3px;
       display: inline-block;
     }
 
-    .btn-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .chart-wrapper {
-      position: relative;
-      height: 390px;
-      width: 100%;
-    }
-
-    /* Two column lower layout */
-    .lower-grid {
+    /* === ALAPANEELIT: KÄYTTÖIKKUNAT & PÄIVÄYHTEENVETO === */
+    .bottom-grid {
       display: grid;
-      grid-template-columns: 1.35fr 1fr;
-      gap: 18px;
-      margin-bottom: 20px;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 14px;
+      margin-bottom: 16px;
     }
 
-    @media (max-width: 960px) {
-      .lower-grid {
+    @media (max-width: 940px) {
+      .bottom-grid {
         grid-template-columns: 1fr;
       }
-      .chart-wrapper {
-        height: 310px;
-      }
     }
 
-    .panel-card {
-      background: var(--surface);
+    .card {
+      background: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px;
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
     }
 
-    .panel-card h3 {
-      font-size: 1.02rem;
-      font-weight: 700;
-      margin-bottom: 12px;
+    .card-header {
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
+      margin-bottom: 12px;
     }
 
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.86rem;
-      font-variant-numeric: tabular-nums;
+    .card-header h2 {
+      font-size: 1rem;
+      font-weight: 750;
+      letter-spacing: -0.01em;
     }
 
-    th {
-      text-align: left;
-      color: var(--muted);
-      font-weight: 600;
-      font-size: 0.76rem;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      padding: 8px 8px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    td {
-      padding: 10px 8px;
-      border-bottom: 1px solid rgba(39, 53, 73, 0.6);
-    }
-
-    tr:last-child td {
-      border-bottom: none;
-    }
-
-    .tag {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 6px;
-      font-size: 0.74rem;
-      font-weight: 700;
-    }
-
-    .tag-fact {
-      background: var(--green-soft);
-      color: #6ee7b7;
-    }
-
-    .tag-forecast {
-      background: var(--accent-soft);
-      color: #7dd3fc;
-    }
-
-    .window-list {
+    .window-cards {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 9px;
     }
 
-    .window-item {
-      background: var(--bg);
+    .win-row {
+      background: var(--bg-subtle);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
     }
 
-    .window-meta {
-      font-size: 0.8rem;
-      color: var(--muted);
+    .win-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .win-sub {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
       margin-top: 2px;
     }
 
-    .window-price {
-      font-size: 1.15rem;
-      font-weight: 800;
+    .win-val {
       text-align: right;
       white-space: nowrap;
+      font-variant-numeric: tabular-nums;
     }
 
-    .methodology {
-      background: var(--surface);
+    .win-val-main {
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: var(--cheap);
+    }
+
+    .win-val-eur {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* Päivätaulukko visuaalisella hintapalkilla */
+    .day-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .day-row {
+      display: grid;
+      grid-template-columns: 92px 74px 1fr 78px;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      background: var(--bg-subtle);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px 18px;
-      font-size: 0.84rem;
-      color: var(--muted);
+      border-radius: var(--radius-md);
+      font-size: 0.83rem;
+      font-variant-numeric: tabular-nums;
     }
 
-    .methodology strong {
-      color: var(--text);
+    @media (max-width: 520px) {
+      .day-row {
+        grid-template-columns: 82px 66px 1fr 68px;
+        gap: 6px;
+        padding: 8px;
+        font-size: 0.78rem;
+      }
+    }
+
+    .range-track {
+      height: 8px;
+      background: var(--bg-pill);
+      border-radius: 999px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .range-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-radius: 999px;
+      opacity: 0.85;
+    }
+
+    .range-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.71rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .footnote {
+      font-size: 0.79rem;
+      color: var(--text-muted);
+      padding: 12px 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div>
-        <h1>⚡ Pörssisähkön seuranta &amp; 3 vrk hintaennuste</h1>
-        <p class="subtitle">Suomen spot-hinnat (sis. ALV 25,5 %) + tilastollis-sääpohjainen 72 tunnin jatkoennuste</p>
+  <div class="app-shell">
+    <!-- Yläpalkki -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">⚡</div>
+        <div>
+          <h1>Pörssisähkö &amp; +3 vrk ennuste</h1>
+          <div class="brand-meta">
+            <span id="liveStatus"><span class="status-dot"></span>Haetaan hintoja...</span>
+            <span>•</span>
+            <span id="weatherStatus">Säädata: ladataan</span>
+          </div>
+        </div>
       </div>
-      <div class="status-bar">
-        <span id="dataStatusBadge" class="badge live"><span class="dot"></span>Haetaan hintatietoja...</span>
-        <span id="weatherStatusBadge" class="badge"><span class="dot"></span>Säädata: ladataan</span>
-        <button id="refreshBtn" title="Päivitä hinnat ja ennuste">↻ Päivitä</button>
+
+      <div class="top-actions">
+        <button id="quickTransferBtn" class="icon-btn" title="Näytä kokonaishinta (sis. siirto ja marginaali)">
+          + Siirto &amp; marginaali
+        </button>
+        <button id="settingsToggleBtn" class="icon-btn" aria-expanded="false" aria-controls="settingsDrawer">
+          ⚙ Asetukset
+        </button>
+        <button id="themeToggleBtn" class="icon-btn" title="Vaihda teemaa (Auto / Vaalea / Tumma)">
+          🌓 Auto
+        </button>
+        <button id="refreshBtn" class="icon-btn" title="Päivitä tiedot">↻</button>
       </div>
     </header>
 
-    <!-- Asetukset -->
-    <section class="controls-card" aria-label="Laskenta- ja ennusteasetukset">
-      <div class="control-group">
-        <label for="resolutionSelect">Aikaresoluutio</label>
-        <select id="resolutionSelect">
-          <option value="60" selected>Tuntikeskiarvo (1 h)</option>
-          <option value="15">Varttihinta (15 min)</option>
-        </select>
-      </div>
-
-      <div class="control-group">
-        <label for="forecastHoursSelect">Ennusteen pituus</label>
-        <select id="forecastHoursSelect">
-          <option value="48">+48 h (2 vrk)</option>
-          <option value="72" selected>+72 h (3 vrk)</option>
-          <option value="96">+96 h (4 vrk)</option>
-        </select>
-      </div>
-
-      <div class="control-group">
-        <label for="scenarioSelect">Ennustemalli / Sääskenaario</label>
-        <select id="scenarioSelect">
-          <option value="auto" selected>Automaattinen (Historia + Sää/Tuuli)</option>
-          <option value="base">Pelkkä vuorokausiprofiili (Perus)</option>
-          <option value="windy">Tuulinen &amp; leuto (-30 %)</option>
-          <option value="calm_cold">Tyyni &amp; pakkanen (+45 %)</option>
-        </select>
-      </div>
-
-      <div class="control-group">
-        <label for="marginInput">Oma marginaali (snt/kWh)</label>
-        <input type="number" id="marginInput" step="0.01" min="0" max="20" value="0.45" />
-      </div>
-
-      <div class="control-group">
-        <label for="transferInput">Siirto + sähkövero (snt/kWh)</label>
-        <input type="number" id="transferInput" step="0.1" min="0" max="30" value="6.80" />
-      </div>
-
-      <div class="control-group">
-        <label>Hintanäkymä</label>
-        <label class="checkbox-row">
-          <input type="checkbox" id="includeTransferCheck" />
-          <span>Lisää siirto &amp; vero hintoihin</span>
-        </label>
+    <!-- Avattava asetuspaneeli -->
+    <section id="settingsDrawer" class="settings-drawer" aria-label="Hinta- ja laskenta-asetukset">
+      <div class="settings-grid">
+        <div class="field">
+          <label for="marginInput">Oma marginaali (snt/kWh)</label>
+          <input type="number" id="marginInput" step="0.01" min="0" max="20" value="0.45" />
+        </div>
+        <div class="field">
+          <label for="transferInput">Siirto + sähkövero (snt/kWh)</label>
+          <input type="number" id="transferInput" step="0.1" min="0" max="30" value="6.80" />
+        </div>
+        <div class="field">
+          <label for="kwhInput">Kuorman koko (€-arvioon, kWh)</label>
+          <input type="number" id="kwhInput" step="1" min="0" max="200" value="20" />
+        </div>
+        <div class="field">
+          <label>Laskentatapa</label>
+          <label class="toggle-pill">
+            <input type="checkbox" id="includeTransferCheck" />
+            <span>Lisää siirto &amp; marginaali</span>
+          </label>
+        </div>
       </div>
     </section>
 
-    <!-- KPI-kortit -->
-    <section class="kpi-grid">
-      <div class="kpi-card">
-        <div class="kpi-title">Hinta nyt (<span id="nowClock">--:--</span>)</div>
-        <div class="kpi-value" id="kpiNow">-- <span class="kpi-unit">snt/kWh</span></div>
-        <div class="kpi-sub" id="kpiNowSub">Ladataan nykyhetken hintaa...</div>
+    <!-- KPI-yhteenveto -->
+    <section class="kpi-strip">
+      <div class="kpi">
+        <div class="kpi-top">
+          <span>Hinta nyt (<span id="nowClock">--:--</span>)</span>
+          <span id="nowBadge" class="pill-tag" style="background:var(--cheap-bg);color:var(--cheap);">--</span>
+        </div>
+        <div class="kpi-main" id="kpiNow">-- <span class="kpi-unit">snt/kWh</span></div>
+        <div class="kpi-foot" id="kpiNowSub">Seuraava jakso: --</div>
       </div>
 
-      <div class="kpi-card">
-        <div class="kpi-title">Tämän päivän keskiarvo (Fakta)</div>
-        <div class="kpi-value" id="kpiTodayAvg">-- <span class="kpi-unit">snt/kWh</span></div>
-        <div class="kpi-sub" id="kpiTodayRange">Alin -- / Ylin --</div>
+      <div class="kpi">
+        <div class="kpi-top">
+          <span>Tänään ka.</span>
+          <span class="pill-tag" style="background:var(--bg-pill);color:var(--text-secondary);">24 h</span>
+        </div>
+        <div class="kpi-main" id="kpiTodayAvg">-- <span class="kpi-unit">snt/kWh</span></div>
+        <div class="kpi-foot" id="kpiTodayRange">Alin -- • Ylin --</div>
       </div>
 
-      <div class="kpi-card">
-        <div class="kpi-title">Vahvistettu data päättyy</div>
-        <div class="kpi-value price-forecast" id="kpiFactEnd">--:--</div>
-        <div class="kpi-sub" id="kpiFactEndSub">Huomisen hinnat julkaistaan n. klo 14:00</div>
+      <div class="kpi">
+        <div class="kpi-top">
+          <span>Faktadata asti</span>
+          <span class="pill-tag" style="background:var(--forecast-bg);color:var(--forecast);">Nord Pool</span>
+        </div>
+        <div class="kpi-main c-forecast" id="kpiFactEnd">--:--</div>
+        <div class="kpi-foot" id="kpiFactEndSub">Julkaisu klo 14:00</div>
       </div>
 
-      <div class="kpi-card">
-        <div class="kpi-title">3 vrk ennusteen keskiarvo</div>
-        <div class="kpi-value price-forecast" id="kpiForecastAvg">-- <span class="kpi-unit">snt/kWh</span></div>
-        <div class="kpi-sub" id="kpiForecastTrend">Ennusteväli: --</div>
+      <div class="kpi">
+        <div class="kpi-top">
+          <span>Ennuste ka.</span>
+          <span class="pill-tag" style="background:var(--forecast-bg);color:var(--forecast);" id="kpiForecastHorizonTag">+72 h</span>
+        </div>
+        <div class="kpi-main c-forecast" id="kpiForecastAvg">-- <span class="kpi-unit">snt/kWh</span></div>
+        <div class="kpi-foot" id="kpiForecastRange">Vaihtelu: --</div>
       </div>
     </section>
 
-    <!-- Pääkaavio -->
-    <section class="chart-card">
-      <div class="chart-header">
-        <div class="chart-title-wrap">
-          <h2>Hintakehitys: toteutunut pörssihinta ja +3 vrk ennuste</h2>
-          <div class="legend-pills">
-            <span class="legend-item"><span class="swatch" style="background:#10b981"></span>Halpa (&lt; 6 snt)</span>
-            <span class="legend-item"><span class="swatch" style="background:#f59e0b"></span>Normaali (6–14 snt)</span>
-            <span class="legend-item"><span class="swatch" style="background:#ef4444"></span>Kallis (&gt; 14 snt)</span>
-            <span class="legend-item"><span class="swatch" style="background:#38bdf8"></span>Ennuste + luottamusväli</span>
-          </div>
+    <!-- PÄÄGRAAFI (HERO) -->
+    <main class="hero-chart-card">
+      <!-- Kosketusystävällinen tarkastelupalkki: päivittyy kun sormea/hiirtä liikutetaan graafilla -->
+      <div class="inspector-bar" id="inspectorBar">
+        <div class="inspector-time-wrap">
+          <span id="inspTag" class="pill-tag" style="background:var(--cheap-bg);color:var(--cheap);">NYT</span>
+          <span class="inspector-time" id="inspTime">Ladataan aikasarjaa...</span>
+          <span class="inspector-detail" id="inspWeather"></span>
         </div>
-        <div class="btn-group" id="rangeButtons">
-          <button data-history-hours="24">24 h + ennuste</button>
-          <button data-history-hours="48" class="active">48 h + ennuste</button>
-          <button data-history-hours="120">5 vrk + ennuste</button>
+        <div class="inspector-metrics">
+          <span class="inspector-price" id="inspPrice">-- snt/kWh</span>
+          <span class="inspector-detail" id="inspSub">Kosketa tai vie osoitin graafille tutkiaksesi tunteja</span>
         </div>
       </div>
-      <div class="chart-wrapper">
+
+      <!-- Graafin kontrollit -->
+      <div class="chart-controls">
+        <div class="segmented-group" id="historyRangeGroup" role="group" aria-label="Historiajakso">
+          <button class="seg-btn" data-hours="24">24 h</button>
+          <button class="seg-btn active" data-hours="48">48 h</button>
+          <button class="seg-btn" data-hours="120">5 vrk</button>
+        </div>
+
+        <div class="segmented-group" id="resolutionGroup" role="group" aria-label="Aikaresoluutio">
+          <button class="seg-btn active" data-res="60">1 h</button>
+          <button class="seg-btn" data-res="15">15 min</button>
+        </div>
+
+        <div class="segmented-group" id="forecastHorizonGroup" role="group" aria-label="Ennusteen pituus">
+          <button class="seg-btn" data-fhours="48">+2 vrk</button>
+          <button class="seg-btn active" data-fhours="72">+3 vrk</button>
+          <button class="seg-btn" data-fhours="96">+4 vrk</button>
+        </div>
+
+        <select id="scenarioSelect" class="scenario-select" aria-label="Sääskenaario">
+          <option value="auto" selected>🌤 Automaattinen sääennuste</option>
+          <option value="base">📊 Perusprofiili (ilman säätä)</option>
+          <option value="windy">💨 Tuulinen &amp; leuto (-30 %)</option>
+          <option value="calm_cold">❄️ Tyyni &amp; pakkanen (+45 %)</option>
+        </select>
+      </div>
+
+      <!-- Itse graafi -->
+      <div class="chart-stage">
         <canvas id="priceChart"></canvas>
       </div>
-    </section>
 
-    <!-- Päiväkohtainen yhteenveto & Halvimmat käyttöikkunat -->
-    <section class="lower-grid">
-      <div class="panel-card">
-        <h3>
-          <span>Päiväkohtainen yhteenveto (Fakta vs. Ennuste)</span>
-        </h3>
-        <div style="overflow-x:auto;">
-          <table>
-            <thead>
-              <tr>
-                <th>Päivä</th>
-                <th>Tila</th>
-                <th>Keskiarvo</th>
-                <th>Alin (klo)</th>
-                <th>Huippu (klo)</th>
-                <th>Sää (Suomi)</th>
-              </tr>
-            </thead>
-            <tbody id="dailySummaryBody">
-              <tr><td colspan="6" style="color:var(--muted);">Ladataan tietoja...</td></tr>
-            </tbody>
-          </table>
+      <!-- Selite -->
+      <div class="chart-legend-bar">
+        <div class="legend-items">
+          <span class="legend-dot-item"><span class="swatch" style="background:var(--cheap)"></span>Halpa (&lt; 6 snt)</span>
+          <span class="legend-dot-item"><span class="swatch" style="background:var(--normal)"></span>Normaali (6–14 snt)</span>
+          <span class="legend-dot-item"><span class="swatch" style="background:var(--expensive)"></span>Kallis (&gt; 14 snt)</span>
+          <span class="legend-dot-item"><span class="swatch" style="background:var(--forecast)"></span>+3 vrk ennuste &amp; luottamusväli</span>
         </div>
+        <span id="costModeHint">Hinnat sis. ALV 25,5 %</span>
+      </div>
+    </main>
+
+    <!-- Alapaneelit: Halvimmat käyttöikkunat & Päiväkohtainen jakauma -->
+    <section class="bottom-grid">
+      <div class="card">
+        <div class="card-header">
+          <h2>Halvimmat käyttöikkunat</h2>
+          <div class="segmented-group" id="windowDurGroup">
+            <button class="seg-btn" data-dur="1">1 h</button>
+            <button class="seg-btn" data-dur="2">2 h</button>
+            <button class="seg-btn active" data-dur="3">3 h</button>
+            <button class="seg-btn" data-dur="5">5 h</button>
+            <button class="seg-btn" data-dur="8">8 h</button>
+          </div>
+        </div>
+        <div class="window-cards" id="bestWindowsList"></div>
       </div>
 
-      <div class="panel-card">
-        <h3>
-          <span>Halvimmat käyttöikkunat</span>
-          <select id="windowDurationSelect" style="background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:4px 8px;font-size:0.82rem;">
-            <option value="1">1 tunnin jakso</option>
-            <option value="2">2 tunnin jakso</option>
-            <option value="3" selected>3 tunnin jakso</option>
-            <option value="5">5 tunnin jakso</option>
-          </select>
-        </h3>
-        <div class="window-list" id="bestWindowsList">
-          <div style="color:var(--muted);font-size:0.88rem;">Lasketaan halvimpia jaksoja...</div>
+      <div class="card">
+        <div class="card-header">
+          <h2>Päiväkohtainen hintavaihtelu</h2>
+          <span style="font-size:0.76rem;color:var(--text-muted);">Alin • Keskiarvo • Ylin</span>
         </div>
+        <div class="day-list" id="dailySummaryList"></div>
       </div>
     </section>
 
-    <section class="methodology">
-      <strong>Miten +3 vrk hintaennuste lasketaan?</strong>
-      Nord Poolin viralliset spot-hinnat julkaistaan päivittäin klo 14:00 Suomen aikaa seuraavalle vuorokaudelle (enintään ~34 tuntia eteenpäin). Sen jälkeiselle ajalle sovellus muodostaa ennusteen yhdistämällä:
-      (1) viimeisen 7 vuorokauden toteutuneen tuntiprofiilin erikseen <strong>arkipäiville (ma–pe)</strong> ja <strong>viikonlopuille (la–su)</strong>,
-      (2) viimeisimmän vahvistetun vuorokauden hintatason (eksponentiaalinen tasoitus, jotta siirtymä faktasta ennusteeseen on jatkuva), sekä
-      (3) <strong>Open-Meteo</strong>-sääennusteen (Suomen tuulennopeus ja lämpötila): tuulisuuden kasvu painaa ennustetta alaspäin ja kova pakkanen/tyyni nostaa sitä. Vaaleansininen vyöhyke kuvaa ennusteen epävarmuushaarukkaa.
-    </section>
+    <footer class="footnote">
+      <strong>Ennustemalli:</strong> Viralliset Nord Pool -hinnat julkaistaan päivittäin klo 14:00 seuraavalle vuorokaudelle. Jatkoennuste (+3 vrk) yhdistää viimeisen 7 vuorokauden arkipäivä- ja viikonloppuprofiilit, tuoreimman hintatason sekä Open-Meteon tuuli- ja lämpötilaennusteen Suomelle.
+    </footer>
   </div>
 
   <script>
-    // --- Asetusten tallennus ja tila ---
-    const STORAGE_KEY = 'fi_spot_forecast_settings_v1';
+    // === ASETUKSET & TILA ===
+    const STORAGE_KEY = 'fi_spot_forecast_ui_v2';
     const defaultSettings = {
+      theme: 'auto', // 'auto' | 'light' | 'dark'
       resolution: 60,
       forecastHours: 72,
       scenario: 'auto',
       margin: 0.45,
       transfer: 6.80,
+      kwh: 20,
       includeTransfer: false,
       historyHours: 48,
       windowDuration: 3
     };
 
     let settings = { ...defaultSettings, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') };
-    let rawQuarterlyFacts = []; // { ts: number (ms), spotVat: number }
-    let weatherHourlyMap = new Map(); // hourTs (ms) -> { temp: number, wind: number }
+    let rawQuarterlyFacts = [];
+    let weatherHourlyMap = new Map();
     let weatherLoaded = false;
     let usingDemoFallback = false;
     let chartInstance = null;
+    let visibleChartSeries = [];
+    let activeHoverIndex = null;
 
-    // --- Apufunktiot Suomen aikavyöhykkeelle ---
+    function saveSettings() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    }
+
+    // === TEEMAN HALLINTA (Järjestelmä + Manuaalinen) ===
+    const darkMediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+    function isDarkActive() {
+      if (settings.theme === 'dark') return true;
+      if (settings.theme === 'light') return false;
+      return darkMediaQuery.matches;
+    }
+
+    function applyTheme() {
+      const root = document.documentElement;
+      if (settings.theme === 'auto') {
+        root.removeAttribute('data-theme');
+      } else {
+        root.setAttribute('data-theme', settings.theme);
+      }
+
+      const dark = isDarkActive();
+      document.getElementById('metaThemeColor').setAttribute('content', dark ? '#090e1a' : '#f1f5f9');
+
+      const btn = document.getElementById('themeToggleBtn');
+      const labels = { auto: '🌓 Auto', light: '☀️ Vaalea', dark: '🌙 Tumma' };
+      btn.textContent = labels[settings.theme] || '🌓 Auto';
+    }
+
+    darkMediaQuery.addEventListener('change', () => {
+      applyTheme();
+      if (rawQuarterlyFacts.length > 0) updateDashboard();
+    });
+
+    function getCssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    // === SUOMEN AIKA & MUOTOILU ===
     const fiDateFormatter = new Intl.DateTimeFormat('sv-SE', {
       timeZone: 'Europe/Helsinki',
       year: 'numeric', month: '2-digit', day: '2-digit',
@@ -610,13 +941,16 @@
     });
 
     function getHelsinkiParts(ts) {
-      const str = fiDateFormatter.format(new Date(ts)); // "YYYY-MM-DD HH:mm:ss"
+      const str = fiDateFormatter.format(new Date(ts));
       const [datePart, timePart] = str.split(' ');
       const [year, month, day] = datePart.split('-').map(Number);
       const [hour, minute] = timePart.split(':').map(Number);
       const dt = new Date(Date.UTC(year, month - 1, day, hour, minute));
-      const weekday = dt.getUTCDay(); // 0 = Sun, 6 = Sat
-      return { datePart, year, month, day, hour, minute, weekday };
+      return { datePart, year, month, day, hour, minute, weekday: dt.getUTCDay() };
+    }
+
+    function fmtNum(val, decimals = 2) {
+      return val.toFixed(decimals).replace('.', ',');
     }
 
     function formatFiTime(ts) {
@@ -643,24 +977,31 @@
     }
 
     function applyUserCosts(spotWithVat) {
-      const margin = Number(settings.margin) || 0;
-      const transfer = settings.includeTransfer ? (Number(settings.transfer) || 0) : 0;
-      return spotWithVat + margin + transfer;
+      if (!settings.includeTransfer) return spotWithVat;
+      return spotWithVat + (Number(settings.margin) || 0) + (Number(settings.transfer) || 0);
     }
 
-    function saveSettings() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    function parseHelsinkiLocalIso(localIso) {
+      const [dPart, tPart] = localIso.split('T');
+      const [y, m, d] = dPart.split('-').map(Number);
+      const [h, min] = tPart.split(':').map(Number);
+      for (const offsetHours of [2, 3]) {
+        const candidate = Date.UTC(y, m - 1, d, h - offsetHours, min);
+        const check = getHelsinkiParts(candidate);
+        if (check.year === y && check.month === m && check.day === d && check.hour === h) {
+          return candidate;
+        }
+      }
+      return Date.UTC(y, m - 1, d, h - 2, min);
     }
 
-    // --- Datan haku rajapinnoista ---
+    // === DATAN HAKU ===
     async function fetchSpotPrices() {
       const now = Date.now();
       const sevenDaysAgo = new Date(now - 7 * 24 * 3600 * 1000).toISOString();
       const twoDaysAhead = new Date(now + 48 * 3600 * 1000).toISOString();
-
       const quarterMap = new Map();
 
-      // 1. Haetaan 7 vrk historia + kuluvat päivät Sähkötin.fi API:sta (sis. ALV)
       try {
         const sahkotinUrl = `https://sahkotin.fi/prices?fix&vat&quarter&start=${encodeURIComponent(sevenDaysAgo)}&end=${encodeURIComponent(twoDaysAhead)}`;
         const res = await fetch(sahkotinUrl);
@@ -676,10 +1017,9 @@
           }
         }
       } catch (e) {
-        console.warn('Sähkötin-haku epäonnistui, jatketaan Porssisahko.netillä:', e);
+        console.warn('Sähkötin-haku epäonnistui:', e);
       }
 
-      // 2. Haetaan tuoreimmat 48h varttihinnat Porssisahko.net v2 API:sta
       try {
         const psRes = await fetch('https://api.porssisahko.net/v2/latest-prices.json');
         if (psRes.ok) {
@@ -694,7 +1034,7 @@
           }
         }
       } catch (e) {
-        console.warn('Porssisahko.net v2 -haku epäonnistui:', e);
+        console.warn('Porssisahko.net-haku epäonnistui:', e);
       }
 
       if (quarterMap.size > 0) {
@@ -703,7 +1043,6 @@
           .sort((a, b) => a[0] - b[0])
           .map(([ts, spotVat]) => ({ ts, spotVat }));
       } else {
-        // Varatila: jos verkkoyhteys puuttuu kokonaan, generoidaan realistinen suomalainen hintasarja
         usingDemoFallback = true;
         rawQuarterlyFacts = generateFallbackDemoData();
       }
@@ -723,15 +1062,16 @@
         const nightDip = -3.8 * Math.exp(-Math.pow((p.hour - 3.5) / 2.3, 2));
         const dayWave = Math.sin(ts / (36 * 3600 * 1000)) * 2.4;
         const noise = Math.sin(ts / (45 * 60 * 1000)) * 0.45;
-        const spotVat = Math.max(-0.5, Number((base + morningPeak + eveningPeak + nightDip + dayWave + noise).toFixed(3)));
-        arr.push({ ts, spotVat });
+        arr.push({
+          ts,
+          spotVat: Math.max(-0.5, Number((base + morningPeak + eveningPeak + nightDip + dayWave + noise).toFixed(3)))
+        });
       }
       return arr;
     }
 
     async function fetchWeatherForecast() {
       try {
-        // Keski-Suomen koordinaatit (Tampere/Jyväskylä seutu) edustavat hyvin koko maan lämmitys- ja tuulivaikutusta
         const url = 'https://api.open-meteo.com/v1/forecast?latitude=61.60&longitude=24.20&hourly=temperature_2m,wind_speed_10m&past_days=7&forecast_days=6&timezone=Europe%2FHelsinki';
         const res = await fetch(url);
         if (!res.ok) throw new Error('Sää-API virhe');
@@ -739,9 +1079,7 @@
         weatherHourlyMap.clear();
         if (data.hourly && Array.isArray(data.hourly.time)) {
           for (let i = 0; i < data.hourly.time.length; i++) {
-            // Open-Meteo palauttaa "YYYY-MM-DDTHH:00" paikallisessa ajassa
-            const isoLocal = data.hourly.time[i];
-            const ts = parseHelsinkiLocalIso(isoLocal);
+            const ts = parseHelsinkiLocalIso(data.hourly.time[i]);
             if (!Number.isNaN(ts)) {
               weatherHourlyMap.set(ts, {
                 temp: data.hourly.temperature_2m[i],
@@ -752,32 +1090,15 @@
           weatherLoaded = true;
         }
       } catch (e) {
-        console.warn('Open-Meteo-säätietojen haku epäonnistui:', e);
         weatherLoaded = false;
       }
     }
 
-    function parseHelsinkiLocalIso(localIso) {
-      // Muuntaa "2026-12-14T13:00" tarkaksi UTC-aikaleimaksi kokeilemalla EET (+2) / EEST (+3)
-      const [dPart, tPart] = localIso.split('T');
-      const [y, m, d] = dPart.split('-').map(Number);
-      const [h, min] = tPart.split(':').map(Number);
-      for (const offsetHours of [2, 3]) {
-        const candidate = Date.UTC(y, m - 1, d, h - offsetHours, min);
-        const check = getHelsinkiParts(candidate);
-        if (check.year === y && check.month === m && check.day === d && check.hour === h) {
-          return candidate;
-        }
-      }
-      return Date.UTC(y, m - 1, d, h - 2, min);
-    }
-
-    // --- Aikasarjan aggregointi ja +3 vrk ennustemalli ---
+    // === ENNUSTELASKENTA ===
     function buildSeriesAndForecast() {
-      const stepMinutes = Number(settings.resolution); // 60 tai 15
+      const stepMinutes = Number(settings.resolution);
       const stepMs = stepMinutes * 60 * 1000;
 
-      // Aggregoidaan faktadata haluttuun resoluutioon (15 min tai 1 h)
       const bucketMap = new Map();
       for (const row of rawQuarterlyFacts) {
         const bucketTs = Math.floor(row.ts / stepMs) * stepMs;
@@ -798,53 +1119,40 @@
       const lastFact = factSeries[factSeries.length - 1];
       const forecastSteps = Math.round((Number(settings.forecastHours) * 60) / stepMinutes);
 
-      // 1. Lasketaan historiallinen vuorokausiprofiili (arkipäivät vs. viikonloppu)
       const weekdayBuckets = Array.from({ length: 24 }, () => []);
       const weekendBuckets = Array.from({ length: 24 }, () => []);
-      const allFactVals = factSeries.map(f => f.spotVat);
-      const overallMean = allFactVals.reduce((a, b) => a + b, 0) / allFactVals.length;
+      const overallMean = factSeries.reduce((a, b) => a + b.spotVat, 0) / factSeries.length;
 
       for (const f of factSeries) {
         const p = getHelsinkiParts(f.ts);
-        const isWeekend = p.weekday === 0 || p.weekday === 6;
-        if (isWeekend) weekendBuckets[p.hour].push(f.spotVat);
+        if (p.weekday === 0 || p.weekday === 6) weekendBuckets[p.hour].push(f.spotVat);
         else weekdayBuckets[p.hour].push(f.spotVat);
       }
 
-      const calcHourlyStats = (buckets, fallbackBuckets) => {
-        return buckets.map((arr, h) => {
-          const src = arr.length >= 2 ? arr : (fallbackBuckets[h].length ? fallbackBuckets[h] : [overallMean]);
-          const mean = src.reduce((a, b) => a + b, 0) / src.length;
-          const variance = src.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / src.length;
-          const std = Math.max(1.1, Math.sqrt(variance));
-          return { mean, std };
-        });
-      };
+      const calcProfile = (buckets, fallback) => buckets.map((arr, h) => {
+        const src = arr.length >= 2 ? arr : (fallback[h].length ? fallback[h] : [overallMean]);
+        const mean = src.reduce((a, b) => a + b, 0) / src.length;
+        const variance = src.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / src.length;
+        return { mean, std: Math.max(1.1, Math.sqrt(variance)) };
+      });
 
-      const weekdayProfile = calcHourlyStats(weekdayBuckets, weekendBuckets);
-      const weekendProfile = calcHourlyStats(weekendBuckets, weekdayBuckets);
+      const weekdayProfile = calcProfile(weekdayBuckets, weekendBuckets);
+      const weekendProfile = calcProfile(weekendBuckets, weekdayBuckets);
 
-      // 2. Ankkurointi viimeisimpään 24–36 tunnin tasoon (painotettu tuoreimpiin hintoihin)
       const recentSlice = factSeries.slice(-Math.max(1, Math.round((30 * 60) / stepMinutes)));
-      let weightedRecentSum = 0;
-      let weightTotal = 0;
-      let expectedRecentSum = 0;
+      let weightedRecentSum = 0, expectedRecentSum = 0;
 
       recentSlice.forEach((item, idx) => {
-        const w = 1 + (idx / recentSlice.length) * 1.5; // tuoreimmat tunnit painottuvat enemmän
+        const w = 1 + (idx / recentSlice.length) * 1.5;
         const p = getHelsinkiParts(item.ts);
-        const isWeekend = p.weekday === 0 || p.weekday === 6;
-        const profMean = (isWeekend ? weekendProfile[p.hour] : weekdayProfile[p.hour]).mean;
+        const profMean = ((p.weekday === 0 || p.weekday === 6) ? weekendProfile[p.hour] : weekdayProfile[p.hour]).mean;
         weightedRecentSum += item.spotVat * w;
         expectedRecentSum += profMean * w;
-        weightTotal += w;
       });
 
       const levelRatioRaw = expectedRecentSum > 0.5 ? (weightedRecentSum / expectedRecentSum) : 1.0;
-      // Vaimennetaan ääriarvoja, jotta yksittäinen hintapiikki ei vääristä 3 vrk ennustetta liikaa
       const levelRatio = Math.max(0.55, Math.min(1.65, 0.45 + 0.55 * levelRatioRaw));
 
-      // 3. Historiallinen keskisää (vertailukohta sääennusteelle)
       let histTempSum = 0, histWindSum = 0, histWeatherCount = 0;
       for (const f of factSeries) {
         const w = weatherHourlyMap.get(floorToHour(f.ts));
@@ -857,21 +1165,16 @@
       const baseTemp = histWeatherCount > 0 ? histTempSum / histWeatherCount : -2.0;
       const baseWind = histWeatherCount > 0 ? histWindSum / histWeatherCount : 4.5;
 
-      // 4. Generoidaan ennustepisteet
       const forecastSeries = [];
       for (let i = 1; i <= forecastSteps; i++) {
         const ts = lastFact.ts + i * stepMs;
         const hoursAhead = (i * stepMinutes) / 60;
         const p = getHelsinkiParts(ts);
-        const isWeekend = p.weekday === 0 || p.weekday === 6;
-        const prof = isWeekend ? weekendProfile[p.hour] : weekdayProfile[p.hour];
+        const prof = (p.weekday === 0 || p.weekday === 6) ? weekendProfile[p.hour] : weekdayProfile[p.hour];
 
-        // Palautuminen kohti pitkän aikavälin keskiarvoa horisontin kasvaessa
         const decay = Math.exp(-hoursAhead / 60);
-        const effectiveMultiplier = 1 + (levelRatio - 1) * decay;
-        let predicted = prof.mean * effectiveMultiplier;
+        let predicted = prof.mean * (1 + (levelRatio - 1) * decay);
 
-        // Sää- ja skenaariovaikutus
         let weatherFactor = 1.0;
         if (settings.scenario === 'windy') {
           weatherFactor = 0.70;
@@ -880,34 +1183,25 @@
         } else if (settings.scenario === 'auto' && weatherLoaded) {
           const w = weatherHourlyMap.get(floorToHour(ts));
           if (w && typeof w.temp === 'number' && typeof w.wind === 'number') {
-            // Tuuli: +1 m/s laskee hintaa n. 4.5 %, tyyni nostaa
-            const windDiff = w.wind - baseWind;
-            const windEffect = -0.045 * windDiff;
-            // Lämpötila: kylmeneminen nostaa lämmityskuormaa n. 2.2 % per aste
-            const tempDiff = w.temp - baseTemp;
-            const tempEffect = -0.022 * tempDiff;
+            const windEffect = -0.045 * (w.wind - baseWind);
+            const tempEffect = -0.022 * (w.temp - baseTemp);
             weatherFactor = Math.max(0.55, Math.min(1.65, 1 + windEffect + tempEffect));
           }
         }
 
-        predicted = predicted * weatherFactor;
+        predicted *= weatherFactor;
 
-        // Tasoitetaan aivan ensimmäiset 2 tuntia suoraan viimeisestä faktapisteestä, jotta käyrä ei hyppää
         if (hoursAhead <= 2.5) {
           const blend = hoursAhead / 2.5;
           predicted = lastFact.spotVat * (1 - blend) + predicted * blend;
         }
 
-        // Luottamusväli kasvaa ennustehorisontin mukana
-        const horizonSpread = prof.std * (0.45 + Math.sqrt(hoursAhead / 24) * 0.65);
-        const low = Math.max(-1.0, predicted - horizonSpread);
-        const high = predicted + horizonSpread;
-
+        const spread = prof.std * (0.45 + Math.sqrt(hoursAhead / 24) * 0.65);
         forecastSeries.push({
           ts,
           spotVat: Number(predicted.toFixed(3)),
-          lowSpotVat: Number(low.toFixed(3)),
-          highSpotVat: Number(high.toFixed(3)),
+          lowSpotVat: Number(Math.max(-1.0, predicted - spread).toFixed(3)),
+          highSpotVat: Number((predicted + spread).toFixed(3)),
           isForecast: true
         });
       }
@@ -915,7 +1209,65 @@
       return [...factSeries, ...forecastSeries];
     }
 
-    // --- Käyttöliittymän päivitys ---
+    // === TARKASTELUPALKIN PÄIVITYS (KOSKETUS / HOVER) ===
+    function updateInspector(item, isDefaultNow = false) {
+      if (!item) return;
+      const stepMs = Number(settings.resolution) * 60 * 1000;
+      const totalVal = applyUserCosts(item.spotVat);
+      const tagEl = document.getElementById('inspTag');
+      const timeEl = document.getElementById('inspTime');
+      const weatherEl = document.getElementById('inspWeather');
+      const priceEl = document.getElementById('inspPrice');
+      const subEl = document.getElementById('inspSub');
+
+      if (isDefaultNow) {
+        tagEl.textContent = 'NYT';
+        tagEl.style.background = 'var(--cheap-bg)';
+        tagEl.style.color = 'var(--cheap)';
+      } else if (item.isForecast) {
+        tagEl.textContent = 'ENNUSTE';
+        tagEl.style.background = 'var(--forecast-bg)';
+        tagEl.style.color = 'var(--forecast)';
+      } else {
+        tagEl.textContent = 'FAKTA';
+        tagEl.style.background = 'var(--bg-pill)';
+        tagEl.style.color = 'var(--text-primary)';
+      }
+
+      timeEl.textContent = `${formatFiShortDate(item.ts)} ${formatFiTime(item.ts)}–${formatFiTime(item.ts + stepMs)}`;
+
+      const w = weatherHourlyMap.get(floorToHour(item.ts));
+      weatherEl.textContent = (w && typeof w.temp === 'number')
+        ? `• ${Math.round(w.temp)} °C, tuuli ${fmtNum(w.wind, 1)} m/s`
+        : '';
+
+      priceEl.textContent = `${fmtNum(totalVal)} snt/kWh`;
+      priceEl.className = `inspector-price ${item.isForecast ? 'c-forecast' : getPriceClass(item.spotVat)}`;
+
+      if (item.isForecast) {
+        const lo = fmtNum(applyUserCosts(item.lowSpotVat));
+        const hi = fmtNum(applyUserCosts(item.highSpotVat));
+        subEl.textContent = `Haarukka ${lo}–${hi} snt • Pelkkä pörssi ${fmtNum(item.spotVat)} snt`;
+      } else if (settings.includeTransfer) {
+        subEl.textContent = `Pelkkä pörssispot: ${fmtNum(item.spotVat)} snt/kWh`;
+      } else {
+        subEl.textContent = isDefaultNow ? 'Pyyhkäise tai vie osoitin graafille tutkiaksesi' : 'Vahvistettu Nord Pool -hinta';
+      }
+    }
+
+    function getPriceClass(spotVat) {
+      if (spotVat < 6) return 'c-cheap';
+      if (spotVat <= 14) return 'c-normal';
+      return 'c-expensive';
+    }
+
+    function getPriceTierLabel(spotVat) {
+      if (spotVat < 6) return { text: 'Edullinen', bg: 'var(--cheap-bg)', color: 'var(--cheap)' };
+      if (spotVat <= 14) return { text: 'Normaali', bg: 'var(--normal-bg)', color: 'var(--normal)' };
+      return { text: 'Kallis', bg: 'var(--expensive-bg)', color: 'var(--expensive)' };
+    }
+
+    // === KOKO NÄKYMÄN PÄIVITYS ===
     function updateDashboard() {
       const fullSeries = buildSeriesAndForecast();
       if (fullSeries.length === 0) return;
@@ -924,138 +1276,168 @@
       const stepMs = Number(settings.resolution) * 60 * 1000;
       const currentBucketTs = Math.floor(now / stepMs) * stepMs;
 
-      // Status-merkit
-      const dataBadge = document.getElementById('dataStatusBadge');
-      if (usingDemoFallback) {
-        dataBadge.className = 'badge warn';
-        dataBadge.innerHTML = '<span class="dot"></span>Offline-simulaatio (API ei tavoitettavissa)';
-      } else {
-        dataBadge.className = 'badge live';
-        dataBadge.innerHTML = '<span class="dot"></span>Live: Nord Pool / Sähkötin';
-      }
+      // Yläpalkin tilat
+      const liveEl = document.getElementById('liveStatus');
+      liveEl.innerHTML = usingDemoFallback
+        ? '<span class="status-dot warn"></span>Simuloitu hintasarja'
+        : '<span class="status-dot"></span>Live Nord Pool';
 
-      const weatherBadge = document.getElementById('weatherStatusBadge');
-      if (weatherLoaded) {
-        weatherBadge.className = 'badge live';
-        weatherBadge.innerHTML = '<span class="dot"></span>Open-Meteo sää mukana';
-      } else {
-        weatherBadge.className = 'badge';
-        weatherBadge.innerHTML = '<span class="dot"></span>Tilastollinen profiili';
-      }
+      document.getElementById('weatherStatus').textContent = weatherLoaded
+        ? 'Sääennuste: aktiivinen'
+        : 'Sääennuste: ei käytössä';
 
-      // KPI 1: Hinta nyt
+      const transferBtn = document.getElementById('quickTransferBtn');
+      transferBtn.classList.toggle('active', settings.includeTransfer);
+      transferBtn.textContent = settings.includeTransfer
+        ? `✓ Kokonaishinta (+${fmtNum((Number(settings.margin) || 0) + (Number(settings.transfer) || 0))} snt)`
+        : '+ Siirto & marginaali';
+
+      document.getElementById('costModeHint').textContent = settings.includeTransfer
+        ? `Sis. ALV 25,5 %, marginaali ${fmtNum(Number(settings.margin) || 0)} snt & siirto ${fmtNum(Number(settings.transfer) || 0)} snt`
+        : 'Pelkkä pörssisähkön spot-hinta (sis. ALV 25,5 %)';
+
+      // KPI 1: Hinta nyt + seuraavan jakson suunta
       document.getElementById('nowClock').textContent = formatFiTime(now);
-      const nowItem = fullSeries.find(x => x.ts === currentBucketTs) || fullSeries.find(x => !x.isForecast);
+      const nowIdx = fullSeries.findIndex(x => x.ts === currentBucketTs);
+      const nowItem = nowIdx >= 0 ? fullSeries[nowIdx] : fullSeries[0];
       if (nowItem) {
         const val = applyUserCosts(nowItem.spotVat);
-        const el = document.getElementById('kpiNow');
-        el.innerHTML = `${val.toFixed(2)} <span class="kpi-unit">snt/kWh</span>`;
-        el.className = `kpi-value ${getPriceClass(nowItem.spotVat)}`;
-        document.getElementById('kpiNowSub').textContent =
-          `Pelkkä pörssi: ${nowItem.spotVat.toFixed(2)} snt/kWh (${nowItem.isForecast ? 'ennuste' : 'vahvistettu'})`;
+        const tier = getPriceTierLabel(nowItem.spotVat);
+        const badge = document.getElementById('nowBadge');
+        badge.textContent = tier.text;
+        badge.style.background = tier.bg;
+        badge.style.color = tier.color;
+
+        const kpiNow = document.getElementById('kpiNow');
+        kpiNow.innerHTML = `${fmtNum(val)} <span class="kpi-unit">snt/kWh</span>`;
+        kpiNow.className = `kpi-main ${getPriceClass(nowItem.spotVat)}`;
+
+        const nextItem = nowIdx >= 0 && nowIdx + 1 < fullSeries.length ? fullSeries[nowIdx + 1] : null;
+        if (nextItem) {
+          const nextVal = applyUserCosts(nextItem.spotVat);
+          const diff = nextVal - val;
+          const arrow = diff < -0.15 ? '↘ laskee' : (diff > 0.15 ? '↗ nousee' : '→ vakaa');
+          document.getElementById('kpiNowSub').textContent = `Seuraavaksi ${fmtNum(nextVal)} snt (${arrow})`;
+        }
+
+        if (activeHoverIndex === null) {
+          updateInspector(nowItem, true);
+        }
       }
 
-      // KPI 2: Tämän päivän keskiarvo
+      // KPI 2: Tänään keskiarvo
       const todayStr = getHelsinkiParts(now).datePart;
       const todayItems = fullSeries.filter(x => getHelsinkiParts(x.ts).datePart === todayStr);
       if (todayItems.length > 0) {
         const vals = todayItems.map(x => applyUserCosts(x.spotVat));
         const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
-        const min = Math.min(...vals);
-        const max = Math.max(...vals);
-        document.getElementById('kpiTodayAvg').innerHTML = `${avg.toFixed(2)} <span class="kpi-unit">snt/kWh</span>`;
-        document.getElementById('kpiTodayRange').textContent = `Alin ${min.toFixed(2)} • Huippu ${max.toFixed(2)} snt/kWh`;
+        document.getElementById('kpiTodayAvg').innerHTML = `${fmtNum(avg)} <span class="kpi-unit">snt/kWh</span>`;
+        document.getElementById('kpiTodayRange').textContent = `Alin ${fmtNum(Math.min(...vals))} • Ylin ${fmtNum(Math.max(...vals))}`;
       }
 
-      // KPI 3: Vahvistettu data päättyy
+      // KPI 3: Faktadata päättyy
       const factsOnly = fullSeries.filter(x => !x.isForecast);
       const lastFact = factsOnly[factsOnly.length - 1];
       if (lastFact) {
         const endTs = lastFact.ts + stepMs;
         document.getElementById('kpiFactEnd').textContent = formatFiDateTime(endTs);
-        const hoursLeft = Math.max(0, (endTs - now) / 3600000);
-        document.getElementById('kpiFactEndSub').textContent =
-          hoursLeft > 0 ? `Vahvistettua dataa jäljellä ${hoursLeft.toFixed(1)} h` : 'Huomisen hinnat odottavat julkaisua';
+        const hrs = Math.max(0, (endTs - now) / 3600000);
+        document.getElementById('kpiFactEndSub').textContent = hrs > 0
+          ? `Vahvistettua jäljellä ${fmtNum(hrs, 1)} h`
+          : 'Seuraavat hinnat klo 14:00';
       }
 
-      // KPI 4: Ennustejakson keskiarvo
+      // KPI 4: Ennuste keskiarvo
+      document.getElementById('kpiForecastHorizonTag').textContent = `+${settings.forecastHours} h`;
       const forecastsOnly = fullSeries.filter(x => x.isForecast);
       if (forecastsOnly.length > 0) {
         const fVals = forecastsOnly.map(x => applyUserCosts(x.spotVat));
         const fAvg = fVals.reduce((a, b) => a + b, 0) / fVals.length;
-        const fMin = Math.min(...fVals);
-        const fMax = Math.max(...fVals);
-        document.getElementById('kpiForecastAvg').innerHTML = `${fAvg.toFixed(2)} <span class="kpi-unit">snt/kWh</span>`;
-        document.getElementById('kpiForecastTrend').textContent =
-          `Ennustehaarukka: ${fMin.toFixed(1)} – ${fMax.toFixed(1)} snt/kWh`;
+        document.getElementById('kpiForecastAvg').innerHTML = `${fmtNum(fAvg)} <span class="kpi-unit">snt/kWh</span>`;
+        document.getElementById('kpiForecastRange').textContent = `${fmtNum(Math.min(...fVals), 1)} – ${fmtNum(Math.max(...fVals), 1)} snt/kWh`;
       }
 
       renderChart(fullSeries, currentBucketTs);
-      renderDailySummary(fullSeries);
       renderBestWindows(fullSeries, now);
+      renderDailySummary(fullSeries);
     }
 
-    function getPriceClass(spotVat) {
-      if (spotVat < 6) return 'price-cheap';
-      if (spotVat <= 14) return 'price-normal';
-      return 'price-expensive';
+    // === KAAVION PIIRTO ===
+    function hexToRgba(hexOrColor, alpha) {
+      // Yksinkertainen apuri teemaväreille
+      if (hexOrColor.startsWith('rgba')) {
+        return hexOrColor.replace(/[\d.]+\)$/, `${alpha})`);
+      }
+      if (hexOrColor.startsWith('#')) {
+        const num = parseInt(hexOrColor.slice(1), 16);
+        const r = (num >> 16) & 255;
+        const g = (num >> 8) & 255;
+        const b = num & 255;
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+      }
+      return hexOrColor;
     }
 
-    function getBarColor(spotVat, alpha = 0.85) {
-      if (spotVat < 6) return `rgba(16, 185, 129, ${alpha})`;
-      if (spotVat <= 14) return `rgba(245, 158, 11, ${alpha})`;
-      return `rgba(239, 68, 68, ${alpha})`;
-    }
-
-    // --- Kaavion piirto (Chart.js) ---
     function renderChart(fullSeries, currentBucketTs) {
-      const historyHours = Number(settings.historyHours);
-      const cutoffTs = Date.now() - historyHours * 3600 * 1000;
-      const visible = fullSeries.filter(x => x.ts >= cutoffTs);
+      const cutoffTs = Date.now() - Number(settings.historyHours) * 3600 * 1000;
+      visibleChartSeries = fullSeries.filter(x => x.ts >= cutoffTs);
 
-      const labels = visible.map(x => {
+      const cCheap = getCssVar('--cheap');
+      const cNormal = getCssVar('--normal');
+      const cExpensive = getCssVar('--expensive');
+      const cForecast = getCssVar('--forecast');
+      const cForecastBand = getCssVar('--forecast-band');
+      const cForecastZone = getCssVar('--forecast-zone');
+      const cGrid = getCssVar('--chart-grid');
+      const cTick = getCssVar('--chart-tick');
+      const cNowLine = getCssVar('--now-line');
+
+      const labels = visibleChartSeries.map(x => {
         const p = getHelsinkiParts(x.ts);
         if (p.hour === 0 && p.minute === 0) return formatFiShortDate(x.ts);
         return formatFiTime(x.ts);
       });
 
-      const factData = visible.map(x => (!x.isForecast ? Number(applyUserCosts(x.spotVat).toFixed(2)) : null));
-      const factColors = visible.map(x => (!x.isForecast ? getBarColor(x.spotVat, 0.88) : 'transparent'));
+      const factData = visibleChartSeries.map(x => (!x.isForecast ? Number(applyUserCosts(x.spotVat).toFixed(2)) : null));
+      const factColors = visibleChartSeries.map(x => {
+        if (x.isForecast) return 'transparent';
+        const isPast = x.ts < currentBucketTs;
+        const alpha = isPast ? 0.42 : 0.92;
+        if (x.spotVat < 6) return hexToRgba(cCheap, alpha);
+        if (x.spotVat <= 14) return hexToRgba(cNormal, alpha);
+        return hexToRgba(cExpensive, alpha);
+      });
 
-      // Yhdistetään ennustekäyrä viimeiseen faktapisteeseen saumattomasti
-      const firstForecastIdx = visible.findIndex(x => x.isForecast);
-      const forecastData = visible.map((x, idx) => {
-        if (x.isForecast || idx === firstForecastIdx - 1) {
-          return Number(applyUserCosts(x.spotVat).toFixed(2));
-        }
+      const firstForecastIdx = visibleChartSeries.findIndex(x => x.isForecast);
+      const forecastData = visibleChartSeries.map((x, idx) => {
+        if (x.isForecast || idx === firstForecastIdx - 1) return Number(applyUserCosts(x.spotVat).toFixed(2));
         return null;
       });
 
-      const forecastLow = visible.map((x, idx) => {
+      const forecastLow = visibleChartSeries.map((x, idx) => {
         if (x.isForecast) return Number(applyUserCosts(x.lowSpotVat).toFixed(2));
         if (idx === firstForecastIdx - 1) return Number(applyUserCosts(x.spotVat).toFixed(2));
         return null;
       });
 
-      const forecastHigh = visible.map((x, idx) => {
+      const forecastHigh = visibleChartSeries.map((x, idx) => {
         if (x.isForecast) return Number(applyUserCosts(x.highSpotVat).toFixed(2));
         if (idx === firstForecastIdx - 1) return Number(applyUserCosts(x.spotVat).toFixed(2));
         return null;
       });
 
-      const nowIndex = visible.findIndex(x => x.ts >= currentBucketTs);
+      const nowIndex = visibleChartSeries.findIndex(x => x.ts >= currentBucketTs);
 
-      const dividerPlugin = {
-        id: 'dividerLines',
+      const overlayPlugin = {
+        id: 'energyOverlays',
         beforeDatasetsDraw(chart) {
           const { ctx, chartArea, scales: { x } } = chart;
           if (!chartArea || !x) return;
 
-          // Ennustealueen taustasävy
           if (firstForecastIdx > 0) {
             const xStart = x.getPixelForValue(firstForecastIdx - 0.5);
             ctx.save();
-            ctx.fillStyle = 'rgba(56, 189, 248, 0.06)';
+            ctx.fillStyle = cForecastZone;
             ctx.fillRect(xStart, chartArea.top, chartArea.right - xStart, chartArea.bottom - chartArea.top);
             ctx.restore();
           }
@@ -1064,35 +1446,52 @@
           const { ctx, chartArea, scales: { x } } = chart;
           if (!chartArea || !x) return;
 
-          const drawMarker = (index, text, color) => {
-            if (index < 0 || index >= visible.length) return;
+          // Pystyviivat: NYT ja ENNUSTE
+          const drawGuide = (index, label, color, alignRight = false) => {
+            if (index < 0 || index >= visibleChartSeries.length) return;
             const xPos = x.getPixelForValue(index);
             ctx.save();
             ctx.strokeStyle = color;
             ctx.lineWidth = 1.5;
-            ctx.setLineDash([5, 4]);
+            ctx.setLineDash([4, 4]);
             ctx.beginPath();
             ctx.moveTo(xPos, chartArea.top);
             ctx.lineTo(xPos, chartArea.bottom);
             ctx.stroke();
 
+            ctx.setLineDash([]);
             ctx.fillStyle = color;
-            ctx.font = 'bold 11px sans-serif';
-            ctx.fillText(text, Math.min(xPos + 5, chartArea.right - 85), chartArea.top + 14);
+            ctx.font = '700 11px -apple-system, BlinkMacSystemFont, sans-serif';
+            const textWidth = ctx.measureText(label).width;
+            const drawX = alignRight
+              ? Math.min(xPos + 6, chartArea.right - textWidth - 4)
+              : Math.max(chartArea.left + 4, Math.min(xPos - textWidth / 2, chartArea.right - textWidth - 4));
+            ctx.fillText(label, drawX, chartArea.top + 13);
             ctx.restore();
           };
 
-          drawMarker(nowIndex, 'NYT', '#f8fafc');
+          drawGuide(nowIndex, 'NYT', cNowLine, false);
           if (firstForecastIdx > 0) {
-            drawMarker(firstForecastIdx, 'ENNUSTE ALKAEN →', '#38bdf8');
+            drawGuide(firstForecastIdx, 'ENNUSTE →', cForecast, true);
+          }
+
+          // Aktiivinen kosketus-/hover-kohdistinviiva
+          if (activeHoverIndex !== null && activeHoverIndex >= 0 && activeHoverIndex < visibleChartSeries.length) {
+            const hx = x.getPixelForValue(activeHoverIndex);
+            ctx.save();
+            ctx.strokeStyle = cForecast;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(hx, chartArea.top);
+            ctx.lineTo(hx, chartArea.bottom);
+            ctx.stroke();
+            ctx.restore();
           }
         }
       };
 
       const ctx = document.getElementById('priceChart').getContext('2d');
-      if (chartInstance) {
-        chartInstance.destroy();
-      }
+      if (chartInstance) chartInstance.destroy();
 
       chartInstance = new Chart(ctx, {
         data: {
@@ -1100,21 +1499,21 @@
           datasets: [
             {
               type: 'bar',
-              label: 'Vahvistettu hinta (snt/kWh)',
+              label: 'Vahvistettu hinta',
               data: factData,
               backgroundColor: factColors,
-              borderRadius: 3,
-              barPercentage: 0.9,
+              borderRadius: 4,
+              barPercentage: 0.88,
               categoryPercentage: 0.92,
               order: 3
             },
             {
               type: 'line',
-              label: 'Ennuste (snt/kWh)',
+              label: 'Ennuste',
               data: forecastData,
-              borderColor: '#38bdf8',
-              backgroundColor: '#38bdf8',
-              borderWidth: 2.5,
+              borderColor: cForecast,
+              backgroundColor: cForecast,
+              borderWidth: 2.6,
               borderDash: [6, 4],
               pointRadius: 0,
               pointHoverRadius: 5,
@@ -1123,10 +1522,9 @@
             },
             {
               type: 'line',
-              label: 'Ennusteen yläraja',
+              label: 'Yläraja',
               data: forecastHigh,
-              borderColor: 'rgba(56, 189, 248, 0.25)',
-              borderWidth: 1,
+              borderColor: 'transparent',
               pointRadius: 0,
               fill: false,
               tension: 0.3,
@@ -1134,11 +1532,10 @@
             },
             {
               type: 'line',
-              label: 'Ennusteen alaraja',
+              label: 'Alaraja',
               data: forecastLow,
-              borderColor: 'rgba(56, 189, 248, 0.25)',
-              backgroundColor: 'rgba(56, 189, 248, 0.14)',
-              borderWidth: 1,
+              borderColor: 'transparent',
+              backgroundColor: cForecastBand,
               pointRadius: 0,
               fill: '-1',
               tension: 0.3,
@@ -1149,63 +1546,117 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          animation: { duration: 220 },
           interaction: {
             mode: 'index',
             intersect: false
           },
-          plugins: {
-            legend: { display: false },
-            tooltip: {
-              backgroundColor: '#0f172a',
-              borderColor: '#334155',
-              borderWidth: 1,
-              titleColor: '#f8fafc',
-              bodyColor: '#cbd5e1',
-              callbacks: {
-                title(items) {
-                  const idx = items[0].dataIndex;
-                  const item = visible[idx];
-                  return `${formatFiDateTime(item.ts)} (${item.isForecast ? 'Ennuste' : 'Fakta'})`;
-                },
-                label(ctx) {
-                  if (ctx.parsed.y === null) return null;
-                  if (ctx.dataset.label.includes('alaraja') || ctx.dataset.label.includes('yläraja')) return null;
-                  const idx = ctx.dataIndex;
-                  const item = visible[idx];
-                  if (item.isForecast) {
-                    const lo = applyUserCosts(item.lowSpotVat).toFixed(2);
-                    const hi = applyUserCosts(item.highSpotVat).toFixed(2);
-                    return `Ennuste: ${ctx.parsed.y.toFixed(2)} snt/kWh (haarukka ${lo}–${hi})`;
-                  }
-                  return `Hinta: ${ctx.parsed.y.toFixed(2)} snt/kWh`;
-                }
+          onHover(event, elements) {
+            if (elements && elements.length > 0) {
+              const idx = elements[0].index;
+              if (activeHoverIndex !== idx) {
+                activeHoverIndex = idx;
+                updateInspector(visibleChartSeries[idx], false);
+                chartInstance.draw();
               }
             }
           },
+          plugins: {
+            legend: { display: false },
+            tooltip: { enabled: false } // Tarkastelupalkki korvaa kelluvan tooltipin ilman sormen alle jäämistä
+          },
           scales: {
             x: {
-              grid: { color: 'rgba(51, 65, 85, 0.35)' },
+              grid: { color: cGrid, drawBorder: false },
               ticks: {
-                color: '#94a3b8',
+                color: cTick,
                 maxRotation: 0,
                 autoSkip: true,
-                maxTicksLimit: 18
+                maxTicksLimit: window.innerWidth < 600 ? 8 : 16,
+                font: { size: 11, weight: '600' }
               }
             },
             y: {
-              grid: { color: 'rgba(51, 65, 85, 0.35)' },
+              grid: { color: cGrid, drawBorder: false },
               ticks: {
-                color: '#94a3b8',
+                color: cTick,
+                font: { size: 11, weight: '600' },
                 callback: v => `${v} snt`
               }
             }
           }
         },
-        plugins: [dividerPlugin]
+        plugins: [overlayPlugin]
       });
     }
 
-    // --- Päiväkohtainen yhteenvetotaulukko ---
+    // === HALVIMMAT KÄYTTÖIKKUNAT ===
+    function renderBestWindows(fullSeries, now) {
+      const durationHours = Number(settings.windowDuration);
+      const stepMinutes = Number(settings.resolution);
+      const slotsNeeded = Math.max(1, Math.round((durationHours * 60) / stepMinutes));
+      const stepMs = stepMinutes * 60 * 1000;
+      const kwhLoad = Number(settings.kwh) || 0;
+
+      const findCheapest = (arr) => {
+        if (arr.length < slotsNeeded) return null;
+        let best = null;
+        for (let i = 0; i <= arr.length - slotsNeeded; i++) {
+          let sum = 0, hasForecast = false;
+          for (let j = 0; j < slotsNeeded; j++) {
+            sum += applyUserCosts(arr[i + j].spotVat);
+            if (arr[i + j].isForecast) hasForecast = true;
+          }
+          const avg = sum / slotsNeeded;
+          if (!best || avg < best.avg) {
+            best = { startTs: arr[i].ts, endTs: arr[i + slotsNeeded - 1].ts + stepMs, avg, hasForecast };
+          }
+        }
+        return best;
+      };
+
+      const futureFacts = fullSeries.filter(x => !x.isForecast && x.ts >= now - stepMs);
+      const allFuture = fullSeries.filter(x => x.ts >= now - stepMs);
+      const forecastOnly = fullSeries.filter(x => x.isForecast);
+
+      const items = [
+        { title: 'Paras vahvistettu jakso', data: findCheapest(futureFacts), tag: 'Fakta', bg: 'var(--cheap-bg)', col: 'var(--cheap)' },
+        { title: `Paras koko +${settings.forecastHours} h jaksolla`, data: findCheapest(allFuture), tag: 'Koko jakso', bg: 'var(--forecast-bg)', col: 'var(--forecast)' },
+        { title: 'Paras jatkoennusteessa', data: findCheapest(forecastOnly), tag: 'Ennuste', bg: 'var(--forecast-bg)', col: 'var(--forecast)' }
+      ];
+
+      const list = document.getElementById('bestWindowsList');
+      list.innerHTML = '';
+
+      for (const item of items) {
+        const div = document.createElement('div');
+        div.className = 'win-row';
+        if (!item.data) {
+          div.innerHTML = `
+            <div>
+              <div class="win-title">${item.title}</div>
+              <div class="win-sub">Ei riittävästi tunteja jäljellä</div>
+            </div>
+            <div class="win-val"><div class="win-val-main" style="color:var(--text-muted)">—</div></div>
+          `;
+        } else {
+          const eurEst = kwhLoad > 0 ? `${fmtNum((item.data.avg * kwhLoad) / 100)} € (${kwhLoad} kWh)` : '';
+          div.innerHTML = `
+            <div>
+              <div class="win-title">${item.title} <span class="pill-tag" style="background:${item.bg};color:${item.col}">${item.tag}</span></div>
+              <div class="win-sub">${formatFiShortDate(item.data.startTs)} klo ${formatFiTime(item.data.startTs)} – ${formatFiTime(item.data.endTs)}</div>
+            </div>
+            <div class="win-val">
+              <div class="win-val-main">${fmtNum(item.data.avg)} snt/kWh</div>
+              ${eurEst ? `<div class="win-val-eur">${eurEst}</div>` : ''}
+            </div>
+          `;
+        }
+        list.appendChild(div);
+      }
+    }
+
+    // === PÄIVÄKOHTAINEN JAKAUMALISTA ===
     function renderDailySummary(fullSeries) {
       const now = Date.now();
       const yesterdayStr = getHelsinkiParts(now - 24 * 3600 * 1000).datePart;
@@ -1218,163 +1669,139 @@
         groups.get(p.datePart).push(item);
       }
 
-      const tbody = document.getElementById('dailySummaryBody');
-      tbody.innerHTML = '';
+      const dayStats = [];
+      let globalMin = Infinity, globalMax = -Infinity;
 
-      for (const [dateStr, items] of groups.entries()) {
+      for (const [, items] of groups.entries()) {
         if (items.length < 4) continue;
+        const vals = items.map(x => applyUserCosts(x.spotVat));
+        const min = Math.min(...vals);
+        const max = Math.max(...vals);
+        const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
         const factCount = items.filter(x => !x.isForecast).length;
-        const forecastCount = items.filter(x => x.isForecast).length;
-        let statusTag = '<span class="tag tag-fact">Fakta</span>';
-        if (factCount === 0) statusTag = '<span class="tag tag-forecast">Ennuste</span>';
-        else if (forecastCount > 0) statusTag = '<span class="tag tag-forecast">Fakta + Ennuste</span>';
-
-        let minItem = items[0], maxItem = items[0], sum = 0;
-        let tempSum = 0, windSum = 0, wCount = 0;
-
-        for (const it of items) {
-          const v = applyUserCosts(it.spotVat);
-          sum += v;
-          if (v < applyUserCosts(minItem.spotVat)) minItem = it;
-          if (v > applyUserCosts(maxItem.spotVat)) maxItem = it;
-
-          const w = weatherHourlyMap.get(floorToHour(it.ts));
-          if (w && typeof w.temp === 'number') {
-            tempSum += w.temp;
-            windSum += w.wind;
-            wCount++;
-          }
-        }
-
-        const avg = sum / items.length;
-        const minVal = applyUserCosts(minItem.spotVat);
-        const maxVal = applyUserCosts(maxItem.spotVat);
-        const weatherText = wCount > 0
-          ? `${(tempSum / wCount).toFixed(0)} °C, ${(windSum / wCount).toFixed(1)} m/s`
-          : '—';
-
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td><strong>${formatFiShortDate(items[0].ts)}</strong></td>
-          <td>${statusTag}</td>
-          <td class="${getPriceClass(avg - (settings.includeTransfer ? Number(settings.transfer) : 0))}"><strong>${avg.toFixed(2)} snt</strong></td>
-          <td>${minVal.toFixed(2)} snt <span style="color:var(--muted)">(${formatFiTime(minItem.ts)})</span></td>
-          <td>${maxVal.toFixed(2)} snt <span style="color:var(--muted)">(${formatFiTime(maxItem.ts)})</span></td>
-          <td style="color:var(--muted)">${weatherText}</td>
-        `;
-        tbody.appendChild(tr);
+        globalMin = Math.min(globalMin, min);
+        globalMax = Math.max(globalMax, max);
+        dayStats.push({
+          ts: items[0].ts,
+          min, max, avg,
+          rawAvg: items.reduce((a, b) => a + b.spotVat, 0) / items.length,
+          mode: factCount === 0 ? 'Ennuste' : (factCount === items.length ? 'Fakta' : 'Osittain')
+        });
       }
-    }
 
-    // --- Halvimmat käyttöikkunat (esim. auton lataus / varaaja / pesukone) ---
-    function renderBestWindows(fullSeries, now) {
-      const durationHours = Number(settings.windowDuration);
-      const stepMinutes = Number(settings.resolution);
-      const slotsNeeded = Math.max(1, Math.round((durationHours * 60) / stepMinutes));
-      const stepMs = stepMinutes * 60 * 1000;
-
-      const futureFacts = fullSeries.filter(x => !x.isForecast && x.ts >= now - stepMs);
-      const allFuture = fullSeries.filter(x => x.ts >= now - stepMs);
-
-      const findCheapestBlock = (arr) => {
-        if (arr.length < slotsNeeded) return null;
-        let best = null;
-        for (let i = 0; i <= arr.length - slotsNeeded; i++) {
-          let sum = 0;
-          let hasForecast = false;
-          for (let j = 0; j < slotsNeeded; j++) {
-            sum += applyUserCosts(arr[i + j].spotVat);
-            if (arr[i + j].isForecast) hasForecast = true;
-          }
-          const avg = sum / slotsNeeded;
-          if (!best || avg < best.avg) {
-            best = {
-              startTs: arr[i].ts,
-              endTs: arr[i + slotsNeeded - 1].ts + stepMs,
-              avg,
-              hasForecast
-            };
-          }
-        }
-        return best;
-      };
-
-      const bestFact = findCheapestBlock(futureFacts);
-      const bestOverall = findCheapestBlock(allFuture);
-
-      // Etsitään myös halvin ikkuna pelkältä ennustejaksolta (+1..3 vrk)
-      const forecastOnly = fullSeries.filter(x => x.isForecast);
-      const bestForecast = findCheapestBlock(forecastOnly);
-
-      const container = document.getElementById('bestWindowsList');
+      const span = Math.max(1, globalMax - globalMin);
+      const container = document.getElementById('dailySummaryList');
       container.innerHTML = '';
 
-      const cards = [
-        { title: 'Halvin vahvistettu jakso (Fakta)', data: bestFact, badge: 'tag-fact', badgeText: 'Vahvistettu' },
-        { title: 'Halvin jakso koko +3 vrk horisontissa', data: bestOverall, badge: bestOverall?.hasForecast ? 'tag-forecast' : 'tag-fact', badgeText: bestOverall?.hasForecast ? 'Sis. ennustetta' : 'Vahvistettu' },
-        { title: 'Halvin jakso jatkoennusteessa (+3 vrk)', data: bestForecast, badge: 'tag-forecast', badgeText: 'Ennuste' }
-      ];
+      for (const d of dayStats) {
+        const leftPct = ((d.min - globalMin) / span) * 100;
+        const widthPct = Math.max(6, ((d.max - d.min) / span) * 100);
+        const barColor = d.mode === 'Ennuste' ? 'var(--forecast)' : (d.rawAvg < 6 ? 'var(--cheap)' : (d.rawAvg <= 14 ? 'var(--normal)' : 'var(--expensive)'));
+        const badgeStyle = d.mode === 'Fakta'
+          ? 'background:var(--cheap-bg);color:var(--cheap);'
+          : 'background:var(--forecast-bg);color:var(--forecast);';
 
-      for (const c of cards) {
-        const div = document.createElement('div');
-        div.className = 'window-item';
-        if (!c.data) {
-          div.innerHTML = `
-            <div>
-              <div style="font-weight:600;font-size:0.9rem;">${c.title}</div>
-              <div class="window-meta">Ei riittävästi tunteja jäljellä tällä jaksolla</div>
+        const row = document.createElement('div');
+        row.className = 'day-row';
+        row.innerHTML = `
+          <strong>${formatFiShortDate(d.ts)}</strong>
+          <span><span class="pill-tag" style="${badgeStyle}">${d.mode}</span></span>
+          <div>
+            <div class="range-track">
+              <div class="range-fill" style="left:${leftPct.toFixed(1)}%;width:${widthPct.toFixed(1)}%;background:${barColor};"></div>
             </div>
-            <div class="window-price" style="color:var(--muted);">—</div>
-          `;
-        } else {
-          div.innerHTML = `
-            <div>
-              <div style="font-weight:600;font-size:0.9rem;">${c.title} <span class="tag ${c.badge}" style="margin-left:6px;">${c.badgeText}</span></div>
-              <div class="window-meta">${formatFiShortDate(c.data.startTs)} klo ${formatFiTime(c.data.startTs)} – ${formatFiTime(c.data.endTs)} (${durationHours} h)</div>
+            <div class="range-labels">
+              <span>${fmtNum(d.min, 1)} snt</span>
+              <span>${fmtNum(d.max, 1)} snt</span>
             </div>
-            <div class="window-price price-cheap">${c.data.avg.toFixed(2)} <span style="font-size:0.78rem;font-weight:500;color:var(--muted);">snt/kWh</span></div>
-          `;
-        }
-        container.appendChild(div);
+          </div>
+          <strong style="text-align:right;" class="${d.mode === 'Ennuste' ? 'c-forecast' : getPriceClass(d.rawAvg)}">${fmtNum(d.avg)} snt</strong>
+        `;
+        container.appendChild(row);
       }
     }
 
-    // --- Tapahtumakuuntelijat ja alustus ---
-    function bindControls() {
-      const resSel = document.getElementById('resolutionSelect');
-      const fHoursSel = document.getElementById('forecastHoursSelect');
-      const scenSel = document.getElementById('scenarioSelect');
-      const marginIn = document.getElementById('marginInput');
-      const transferIn = document.getElementById('transferInput');
-      const transferChk = document.getElementById('includeTransferCheck');
-      const winDurSel = document.getElementById('windowDurationSelect');
-
-      resSel.value = String(settings.resolution);
-      fHoursSel.value = String(settings.forecastHours);
-      scenSel.value = settings.scenario;
-      marginIn.value = settings.margin;
-      transferIn.value = settings.transfer;
-      transferChk.checked = settings.includeTransfer;
-      winDurSel.value = String(settings.windowDuration);
-
-      document.querySelectorAll('#rangeButtons button').forEach(btn => {
-        btn.classList.toggle('active', Number(btn.dataset.historyHours) === Number(settings.historyHours));
-        btn.addEventListener('click', () => {
-          settings.historyHours = Number(btn.dataset.historyHours);
-          document.querySelectorAll('#rangeButtons button').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          saveSettings();
-          updateDashboard();
-        });
+    // === TAPAHTUMAKUUNTELIJAT ===
+    function bindUI() {
+      // Teemavaihto: Auto -> Vaalea -> Tumma
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        const order = ['auto', 'light', 'dark'];
+        settings.theme = order[(order.indexOf(settings.theme) + 1) % order.length];
+        saveSettings();
+        applyTheme();
+        updateDashboard();
       });
 
-      resSel.addEventListener('change', () => { settings.resolution = Number(resSel.value); saveSettings(); updateDashboard(); });
-      fHoursSel.addEventListener('change', () => { settings.forecastHours = Number(fHoursSel.value); saveSettings(); updateDashboard(); });
-      scenSel.addEventListener('change', () => { settings.scenario = scenSel.value; saveSettings(); updateDashboard(); });
+      // Asetuspaneeli
+      const drawer = document.getElementById('settingsDrawer');
+      const settingsBtn = document.getElementById('settingsToggleBtn');
+      settingsBtn.addEventListener('click', () => {
+        const isOpen = drawer.classList.toggle('open');
+        settingsBtn.classList.toggle('active', isOpen);
+        settingsBtn.setAttribute('aria-expanded', String(isOpen));
+      });
+
+      // Pikakytkin siirrolle & marginaalille
+      const transferChk = document.getElementById('includeTransferCheck');
+      document.getElementById('quickTransferBtn').addEventListener('click', () => {
+        settings.includeTransfer = !settings.includeTransfer;
+        transferChk.checked = settings.includeTransfer;
+        saveSettings();
+        updateDashboard();
+      });
+
+      // Asetuskentät
+      const marginIn = document.getElementById('marginInput');
+      const transferIn = document.getElementById('transferInput');
+      const kwhIn = document.getElementById('kwhInput');
+      const scenSel = document.getElementById('scenarioSelect');
+
+      marginIn.value = settings.margin;
+      transferIn.value = settings.transfer;
+      kwhIn.value = settings.kwh;
+      transferChk.checked = settings.includeTransfer;
+      scenSel.value = settings.scenario;
+
       marginIn.addEventListener('input', () => { settings.margin = parseFloat(marginIn.value) || 0; saveSettings(); updateDashboard(); });
       transferIn.addEventListener('input', () => { settings.transfer = parseFloat(transferIn.value) || 0; saveSettings(); updateDashboard(); });
+      kwhIn.addEventListener('input', () => { settings.kwh = parseFloat(kwhIn.value) || 0; saveSettings(); updateDashboard(); });
       transferChk.addEventListener('change', () => { settings.includeTransfer = transferChk.checked; saveSettings(); updateDashboard(); });
-      winDurSel.addEventListener('change', () => { settings.windowDuration = Number(winDurSel.value); saveSettings(); updateDashboard(); });
+      scenSel.addEventListener('change', () => { settings.scenario = scenSel.value; saveSettings(); updateDashboard(); });
+
+      // Segmentoidut nappiryhmät
+      const setupSegGroup = (groupId, attr, settingKey) => {
+        const group = document.getElementById(groupId);
+        const btns = group.querySelectorAll('.seg-btn');
+        btns.forEach(btn => {
+          btn.classList.toggle('active', Number(btn.dataset[attr]) === Number(settings[settingKey]));
+          btn.addEventListener('click', () => {
+            settings[settingKey] = Number(btn.dataset[attr]);
+            btns.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            activeHoverIndex = null;
+            saveSettings();
+            updateDashboard();
+          });
+        });
+      };
+
+      setupSegGroup('historyRangeGroup', 'hours', 'historyHours');
+      setupSegGroup('resolutionGroup', 'res', 'resolution');
+      setupSegGroup('forecastHorizonGroup', 'fhours', 'forecastHours');
+      setupSegGroup('windowDurGroup', 'dur', 'windowDuration');
+
+      // Graafilta poistuminen palauttaa tarkastelupalkin nykyhetkeen
+      const canvas = document.getElementById('priceChart');
+      const resetInspectorToNow = () => {
+        activeHoverIndex = null;
+        const stepMs = Number(settings.resolution) * 60 * 1000;
+        const currentBucketTs = Math.floor(Date.now() / stepMs) * stepMs;
+        const nowItem = visibleChartSeries.find(x => x.ts === currentBucketTs) || visibleChartSeries[0];
+        if (nowItem) updateInspector(nowItem, true);
+        if (chartInstance) chartInstance.draw();
+      };
+      canvas.addEventListener('mouseleave', resetInspectorToNow);
+      canvas.addEventListener('touchend', () => setTimeout(resetInspectorToNow, 1800));
 
       document.getElementById('refreshBtn').addEventListener('click', initApp);
     }
@@ -1384,9 +1811,9 @@
       updateDashboard();
     }
 
-    bindControls();
+    applyTheme();
+    bindUI();
     initApp();
-    // Päivitetään kello ja korostettu nykyhetki automaattisesti 5 minuutin välein
     setInterval(updateDashboard, 5 * 60 * 1000);
   </script>
 </body>
